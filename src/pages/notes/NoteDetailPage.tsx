@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { useResources } from '../../context/ResourceContext';
 import { fetchWithAuth } from '../../lib/apiClient';
-import { courseShort, previewKind } from '../../lib/notes';
+import { courseShort, extraCoursesLabel, previewKind } from '../../lib/notes';
 import { NotesService, type RatingResult } from '../../services/notesService';
 import type { Resource } from '../../types';
 import { CommentComposer } from '../../components/post/CommentComposer';
@@ -108,6 +108,7 @@ export function NoteDetailPage() {
         {crumbs && <p className="text-[13px] text-ink-muted">{crumbs}</p>}
         <h1 className="text-[22px] font-bold leading-tight text-ink">{note.title}</h1>
         <p className="text-[13px] text-ink-muted">{facts}</p>
+        {!!note.extraCourses?.length && <p className="text-[13px] text-ink-muted">Also for: {extraCoursesLabel(note.extraCourses)}</p>}
         {stats && <p className="text-[13px] text-ink-muted">{stats}</p>}
       </header>
 

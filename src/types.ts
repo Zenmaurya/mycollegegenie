@@ -30,6 +30,8 @@ export interface Testimonial {
 
 export type ResourceType = 'Note' | 'PYQ' | 'Playlist' | 'Book' | 'Syllabus';
 
+export type ExtraCourse = { course: string; semester: number };
+
 export interface Resource {
   id: string;
   title: string;
@@ -66,6 +68,8 @@ export interface Resource {
   isHidden?: boolean;
   /** Regular / SOL / NCWEB; null = same for all streams. */
   stream?: string | null;
+  /** Other courses this resource also belongs to; course/semester above are the main ones. */
+  extraCourses?: ExtraCourse[];
 }
 
 export interface User {

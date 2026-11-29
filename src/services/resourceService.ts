@@ -338,6 +338,7 @@ function normaliseResource(item: any): Resource {
     uploaderRole: item.uploader_role || item.uploaderRole || 'user',
     isApproved: Boolean(item.is_approved),
     thumbnailUrl: item.thumbnail_url ?? null,
+    extraCourses: item.extra_courses, // stays undefined if not sent, so an admin edit cannot wipe them
     ratings,
     averageRating,
     reports: safeArray(item.reports),
@@ -403,6 +404,7 @@ export const uploadResource = async (
       directDownloadLink: resourceData.directDownloadLink || '',
       uploader: resourceData.uploader,
       uploaderId: resourceData.uploaderId || '',
+      extraCourses: resourceData.extraCourses,
     };
     const result = await fetchWithAuth('/api/resources', {
       method: 'POST',
