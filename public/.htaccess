@@ -39,6 +39,12 @@ AddType text/javascript .mjs
     Header set Pragma "no-cache"
     Header set Expires 0
   </FilesMatch>
+
+  # The service worker and its manifest keep fixed names: a cached copy would block every later update.
+  # Must come after the 1-year .js rule above so it wins.
+  <FilesMatch "^(sw\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache, max-age=0, must-revalidate"
+  </FilesMatch>
 </IfModule>
 
 # Compression for Fast Loading
