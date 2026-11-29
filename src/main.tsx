@@ -7,6 +7,7 @@ import './index.css';
 import { initSentry, initPostHog } from './lib/monitoring';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { registerSW } from 'virtual:pwa-register';
+import { reloadOnce, STALE_RELOAD_KEY } from './lib/staleBuild';
 
 // Register PWA Service Worker
 const isDev = import.meta.env.DEV;
@@ -27,14 +28,9 @@ const updateSW = registerSW({
 
 // After a deploy, an open tab may ask for chunk files that no longer exist: reload once to get the new build.
 window.addEventListener('vite:preloadError', (e) => {
-  try {
-    if (sessionStorage.getItem('mcg-chunk-reload')) return;
-    sessionStorage.setItem('mcg-chunk-reload', '1');
-  } catch { return; }
-  e.preventDefault();
-  window.location.reload();
+  if (reloadOnce(sessionStorage, () => window.location.reload())) e.preventDefault();
 });
-window.addEventListener('load', () => setTimeout(() => { try { sessionStorage.removeItem('mcg-chunk-reload'); } catch { /* blocked */ } }, 10_000));
+window.addEventListener('load', () => setTimeout(() => { try { sessionStorage.removeItem(STALE_RELOAD_KEY); } catch { /* blocked */ } }, 10_000));
 
 // Initialize monitoring before rendering
 initSentry();

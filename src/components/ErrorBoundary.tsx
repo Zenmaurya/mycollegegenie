@@ -7,6 +7,7 @@
  * in this project's tsconfig, but the runtime behavior is correct.
  */
 import React from 'react';
+import { isStaleBuildError, reloadOnce } from '../lib/staleBuild';
 
 export class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -21,6 +22,8 @@ export class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error('[ErrorBoundary] Uncaught error:', error, info);
+    // A page from an older build that is gone since a deploy: one reload loads the new build.
+    if (isStaleBuildError(error)) reloadOnce(sessionStorage, () => window.location.reload());
   }
 
   handleReset() {
