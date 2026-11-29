@@ -31,7 +31,10 @@ export default defineConfig(({ mode }) => {
           // PERF FIX: Exclude the 1.2MB PDF.js worker and 452KB vendor-pdfjs
           // from precache. They are only needed for FlipbookPage and will be
           // cached at runtime the first time a user visits that page.
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+          // No html: a cached index.html survives deploys and points at code files that are gone,
+          // so after a deploy the page stays blank even after reloading. Pages always come from the server.
+          globPatterns: ['**/*.{js,css,ico,png,svg,woff2}'],
+          navigateFallback: null,
           globIgnores: ['**/*Page-*.js',
             '**/pdf.worker.min*.mjs',   // 1,244 KB — too heavy for precache
             '**/pdf.worker*.js',
