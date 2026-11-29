@@ -12,7 +12,7 @@ export interface NoteSections {
   subjects: { code: string; title: string; count: number }[]; newThisWeek: Resource[];
 }
 export interface RatingResult { ratingAvg: number | null; ratingCount: number; helpfulYes: number; helpfulNo: number }
-export type NoteInput = Pick<Resource, 'title' | 'description' | 'type' | 'course' | 'semester' | 'subCategory' | 'subjectCode' | 'tags' | 'link' | 'directDownloadLink' | 'thumbnailUrl' | 'pageCount' | 'year' | 'stream'>;
+export type NoteInput = Pick<Resource, 'title' | 'description' | 'type' | 'course' | 'semester' | 'subCategory' | 'subjectCode' | 'tags' | 'link' | 'directDownloadLink' | 'thumbnailUrl' | 'pageCount' | 'year' | 'stream' | 'extraCourses'>;
 
 export const NotesService = {
   // sort is always sent: without sort or cursor the API returns the legacy array shape.
@@ -56,7 +56,7 @@ export const NotesService = {
         title: input.title, description: input.description, type: input.type, course: input.course,
         semester: input.semester, subCategory: input.subCategory, subjectCode: input.subjectCode || '',
         tags: input.tags ?? [], link: input.link, directDownloadLink: input.directDownloadLink || '',
-        thumbnail_url: input.thumbnailUrl ?? null, page_count: input.pageCount ?? null, year: input.year ?? null, stream: input.stream ?? null,
+        thumbnail_url: input.thumbnailUrl ?? null, page_count: input.pageCount ?? null, year: input.year ?? null, stream: input.stream ?? null, extraCourses: input.extraCourses ?? [],
       }),
       timeoutMs: 30_000,
     });

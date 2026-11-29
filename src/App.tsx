@@ -37,6 +37,7 @@ import { ResourceProvider, useResources } from './context/ResourceContext';
 const NotesBrowsePage = lazy(() => import('./pages/notes/NotesBrowsePage').then(m => ({ default: m.NotesBrowsePage })));
 const NoteDetailPage = lazy(() => import('./pages/notes/NoteDetailPage').then(m => ({ default: m.NoteDetailPage })));
 const NotesUploadPage = lazy(() => import('./pages/notes/NotesUploadPage').then(m => ({ default: m.NotesUploadPage })));
+const NotesBulkUploadPage = lazy(() => import('./pages/notes/NotesBulkUploadPage').then(m => ({ default: m.NotesBulkUploadPage })));
 const SearchPage = lazy(() => import('./pages/SearchPage').then(m => ({ default: m.SearchPage })));
 const PlaylistPage = lazy(() => import('./pages/PlaylistPage').then(m => ({ default: m.PlaylistPage })));
 const PostPage = lazy(() => import('./pages/PostPage').then(m => ({ default: m.PostPage })));
@@ -339,6 +340,7 @@ function AppContent() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/notes" element={<NotesBrowsePage />} />
               <Route path="/notes/upload" element={<NotesUploadPage />} />
+              <Route path="/notes/bulk-upload" element={<NotesBulkUploadPage />} />
               <Route path="/notes/:id" element={<NoteDetailPage />} />
 
               <Route path="/playlists" element={

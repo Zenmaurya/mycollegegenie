@@ -6,26 +6,23 @@ import { toast } from 'sonner';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { COURSE_METADATA } from '../../constants';
-import { DIVISIONS, MAIN_COURSES, STREAMS, canonicalCourse, joinCourse, splitCourse, currentSemester, titleFromFilename, uploadProblem, yearFromTitle } from '../../lib/notes';
-import { renderPdfThumb } from '../../lib/pdfThumb';
+import { cleanExtraCourses, extraCoursesLabel, DIVISIONS, MAIN_COURSES,STREAMS, canonicalCourse, joinCourse, splitCourse, currentSemester, titleFromFilename, uploadProblem, yearFromTitle } from '../../lib/notes';
+import { readPdfText, renderPdfThumb } from '../../lib/pdfThumb';
+import { allSure, parsePaperDetails, suggestedTitle, type PaperDetails } from '../../lib/paperDetails';
+import { ACCEPT, MAX_FILE_SIZE, publishNote, subCategoryOf, type Thumb } from '../../lib/publishNote';
 import { uploadFile } from '../../services/resourceService';
 import { NotesService } from '../../services/notesService';
-import type { Resource, ResourceType } from '../../types';
+import type { ExtraCourse, Resource, ResourceType } from '../../types';
+import { ExtraCourses } from '../../components/notes/ExtraCourses';
 import { NoteCard } from '../../components/notes/NoteCard';
 import { Segmented } from '../../components/ui/Segmented';
 import { Button } from '../../components/ui/button';
 
-type Thumb = { blob: Blob; pageCount: number };
-
-const MAX_SIZE = 15 * 1024 * 1024; // same limit as ResourceUploadModal
-const ACCEPT = {
-  'application/pdf': ['.pdf'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'], 'image/webp': ['.webp'], 'image/gif': ['.gif'],
-};
 const TYPES: ResourceType[] = ['Note', 'PYQ', 'Book', 'Syllabus', 'Playlist'];
-const SUBCATEGORY: Record<ResourceType, string> = { Note: 'Lecture Notes', PYQ: 'PYQs', Book: 'Reference Books', Syllabus: 'Syllabus', Playlist: 'Lecture Notes' };
-const FOLDER: Record<ResourceType, 'notes' | 'pyqs' | 'books' | 'resources'> = { Note: 'notes', PYQ: 'pyqs', Book: 'books', Syllabus: 'resources', Playlist: 'resources' };
-const DIRECT_EXT = ['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png', '.gif'];
 const STEPS = ['File', 'Details', 'Publish'];
+type AutoField = 'type' | 'course' | 'semester' | 'subjectCode' | 'year' | 'title' | 'extras';
+type Mark = 'sure' | 'check' | 'missing';
+const MARK_TEXT: Record<Mark, string> = { sure: '✓ Filled from the file', check: '⚠ Please check this', missing: '✗ Not found in the file, please check or fill it' };
 const field = 'min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-[15px] text-ink focus-visible:outline-2 focus-visible:outline-brand';
 const label = 'mb-1 block text-[15px] font-semibold text-ink';
 
@@ -69,21 +66,73 @@ export function NotesUploadPage() {
   const course = joinCourse(mainCourse, division);
   const divisions = DIVISIONS[mainCourse] ?? [];
 
-  const clearFile = () => { setFile(null); setThumb(null); thumbJob.current = Promise.resolve(null); };
+  const [extras, setExtras] = useState<ExtraCourse[]>([]);
+  const [reading, setReading] = useState(false);
+  const [marks, setMarks] = useState<Partial<Record<AutoField, Mark>>>({});
+  const touched = useRef(new Set<AutoField>()); // fields the user typed are never overwritten
+  const latestFile = useRef<File | null>(null);
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  const touch = (key: AutoField) => { touched.current.add(key); setMarks((m) => ({ ...m, [key]: undefined })); };
+  const mark = (key: AutoField) => marks[key] && (
+    <p className={`mt-1 text-[13px] font-semibold ${marks[key] === 'sure' ? 'text-success' : marks[key] === 'missing' ? 'text-danger' : 'text-ink'}`}>{MARK_TEXT[marks[key]!]}</p>
+  );
+
+  const applyDetails = (d: PaperDetails) => {
+    const next: Partial<Record<AutoField, Mark>> = {};
+    const fill = <T,>(key: AutoField, found: { value: T; sure: boolean } | undefined, set: (v: T) => void) => {
+      if (touched.current.has(key) || !found) return;
+      set(found.value);
+      next[key] = found.sure ? 'sure' : 'check';
+    };
+    fill('type', d.type, setType);
+    fill('course', d.course, (c) => { const sp = splitCourse(c); setMainCourse(sp.main); setDivision(sp.division); });
+    fill('semester', d.semester, (v) => setSemester(String(v)));
+    const others = d.course?.others?.map((c) => ({ course: c, semester: 0 }));
+    fill('extras', others && { value: others, sure: false }, setExtras);
+    fill('subjectCode', d.subjectCode, setSubjectCode);
+    fill('year', d.year, (v) => setYearInput(String(v)));
+    const name = suggestedTitle(d);
+    fill('title', name ? { value: name, sure: d.subject!.sure } : undefined, setTitle);
+    for (const key of ['course', 'semester'] as const) if (!d[key] && !touched.current.has(key)) next[key] = 'missing';
+    setMarks(next);
+    if (allSure(d) && !touched.current.size && stepRef.current === 0) {
+      setStep(2);
+      toast.success('All details read from the file. Check them, then publish.');
+    }
+  };
+
+  /** Drop what an earlier file filled in, then read the new one. */
+  const readDetails = (f: File) => {
+    latestFile.current = f;
+    if (!touched.current.has('title')) setTitle(titleFromFilename(f.name));
+    if (!touched.current.has('subjectCode')) setSubjectCode('');
+    if (!touched.current.has('year')) setYearInput(null);
+    if (!touched.current.has('extras')) setExtras([]);
+    if (marks.course === 'sure' || marks.course === 'check') { setMainCourse(''); setDivision(''); }
+    if (marks.semester === 'sure' || marks.semester === 'check') setSemester('');
+    setMarks({});
+    setReading(true);
+    (f.type === 'application/pdf' ? readPdfText(f).catch(() => '') : Promise.resolve(''))
+      .then((text) => { if (latestFile.current === f) applyDetails(parsePaperDetails(text, f.name)); })
+      .finally(() => { if (latestFile.current === f) setReading(false); });
+  };
+
+  const clearFile = () => { latestFile.current = null; setReading(false); setFile(null); setThumb(null); thumbJob.current = Promise.resolve(null); };
 
   const onDrop = useCallback((files: File[]) => {
     const f = files[0];
     if (!f) return;
     setFile(f);
     setLink('');
-    setTitle((t) => t || titleFromFilename(f.name));
+    readDetails(f);
     setThumb(null);
     thumbJob.current = f.type === 'application/pdf'
       ? renderPdfThumb(f).then((r) => { setThumb(r); return r; }).catch(() => null) // a thumbnail failure never blocks publishing
       : Promise.resolve(null);
-  }, []);
+  }, [marks]);
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop, accept: ACCEPT, maxFiles: 1, multiple: false, maxSize: MAX_SIZE,
+    onDrop, accept: ACCEPT, maxFiles: 1, multiple: false, maxSize: MAX_FILE_SIZE,
     onDropRejected: (r) => toast.error(r[0]?.errors[0]?.code === 'file-too-large'
       ? 'File too large. Maximum 15 MB. Try compressing your PDF first.'
       : 'Invalid file type. Please upload a PDF or an image (PNG, JPG, WebP, GIF).'),
@@ -115,10 +164,11 @@ export function NotesUploadPage() {
     : yearNum != null && (yearNum < 2010 || yearNum > 2035) ? 'Year must be between 2010 and 2035.' : '';
 
   const preview = useMemo<Resource>(() => ({
-    id: 'preview', title: title.trim() || 'Untitled', description, type, subCategory: SUBCATEGORY[type], course, semester: Number(semester) || 0,
+    id: 'preview', title: title.trim() || 'Untitled', description, type, subCategory: subCategoryOf(type), course, semester: Number(semester) || 0,
     subjectCode, tags: [], link: '', uploader: appUser?.displayName ?? '', uploadDate: '', ratings: [], reports: [],
     thumbnailUrl: thumbUrl, pageCount: thumb?.pageCount ?? null, year: yearNum, isApproved: false, stream: stream || null,
-  }), [title, description, type, course, semester, subjectCode, thumbUrl, thumb, yearNum, appUser, stream]);
+    extraCourses: cleanExtraCourses(extras, course, Number(semester) || 0),
+  }), [title, description, type, course, semester, subjectCode, thumbUrl, thumb, yearNum, appUser, stream, extras]);
 
   if (isAuthLoading) return null;
   if (!user) return <Navigate to="/login" replace state={{ from: { pathname: location.pathname } }} />;
@@ -128,25 +178,14 @@ export function NotesUploadPage() {
     setBusy(true);
     setProgress(0);
     try {
-      let finalLink = trimmedLink;
-      if (file) finalLink = await uploadFile(file, FOLDER[type], { course, subject: knownSubject?.title ?? title, subjectCode }, setProgress);
-      let thumbnailUrl: string | null = null;
-      let pageCount: number | null = null;
-      const t = file ? await thumbJob.current : null;
-      if (t) {
-        pageCount = t.pageCount > 2000 ? null : t.pageCount; // API rejects page_count > 2000
-        try {
-          // Safari returns PNG for WebP requests: upload with the blob's real type.
-          const ext = t.blob.type === 'image/webp' ? 'webp' : t.blob.type === 'image/jpeg' ? 'jpg' : 'png';
-          thumbnailUrl = await uploadFile(new File([t.blob], `thumb.${ext}`, { type: t.blob.type }), 'thumbnails');
-        } catch (e) { console.warn('[notes upload] thumbnail upload failed', e); }
-      }
-      const isDirectLink = !file && DIRECT_EXT.some((ext) => trimmedLink.toLowerCase().endsWith(ext));
-      const id = await NotesService.create({
-        title: title.trim(), description, type, course, semester: Number(semester), subCategory: SUBCATEGORY[type], subjectCode,
-        tags: tags.split(',').map((x) => x.trim()).filter(Boolean), link: finalLink,
-        directDownloadLink: file ? finalLink : isDirectLink ? trimmedLink : '', thumbnailUrl, pageCount, year: yearNum, stream: stream || null,
-      });
+      const id = await publishNote(
+        { file, link: trimmedLink, onProgress: setProgress },
+        {
+          title: title.trim(), description, type, course, semester: Number(semester), subjectCode, subject: knownSubject?.title,
+          tags: tags.split(',').map((x) => x.trim()).filter(Boolean), year: yearNum, stream: stream || null, extraCourses: extras,
+        },
+        { upload: uploadFile, thumb: () => thumbJob.current, create: NotesService.create },
+      );
       setDoneId(id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Upload failed. Please try again.');
@@ -156,7 +195,7 @@ export function NotesUploadPage() {
   const reset = () => {
     clearFile();
     setStep(0); setLink(''); setTitle(''); setSubjectCode(''); setYearInput(null); setTags(''); setDescription('');
-    setDoneId(null); setProgress(0);
+    setDoneId(null); setProgress(0); setMarks({}); setExtras([]); touched.current.clear();
   };
 
   const share = async () => {
@@ -181,10 +220,13 @@ export function NotesUploadPage() {
     );
   }
 
-  const problem = step === 0 ? fileProblem : step === 1 ? detailsProblem || fileProblem : '';
+  const problem = step === 0 ? (reading ? 'Reading details from the file…' : fileProblem) : step === 1 ? detailsProblem || fileProblem : '';
   return (
     <main className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[640px] flex-col gap-4 px-4 py-4">
-      <h1 className="text-[22px] font-bold text-ink">Upload to Notes</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[22px] font-bold text-ink">Upload to Notes</h1>
+        <Link to="/notes/bulk-upload" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-brand hover:underline">Many files? Bulk upload</Link>
+      </div>
       <ol className="flex gap-2" aria-label="Steps">
         {STEPS.map((s, i) => (
           <li key={s} aria-current={i === step ? 'step' : undefined}
@@ -222,18 +264,21 @@ export function NotesUploadPage() {
           <>
             <div>
               <span className={label}>Type</span>
-              <Segmented label="Type" options={TYPES.map((t) => ({ value: t, label: t }))} value={type} onChange={(v) => setType(v as ResourceType)} />
+              <Segmented label="Type" options={TYPES.map((t) => ({ value: t, label: t }))} value={type} onChange={(v) => { touch('type'); setType(v as ResourceType); }} />
+              {mark('type')}
             </div>
             <div>
               <label htmlFor="up-title" className={label}>Title</label>
-              <input id="up-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} className={field} />
+              <input id="up-title" value={title} onChange={(e) => { touch('title'); setTitle(e.target.value); }} maxLength={200} className={field} />
+              {mark('title')}
             </div>
             <div>
               <label htmlFor="up-course" className={label}>Course</label>
-              <select id="up-course" value={mainCourse} onChange={(e) => { setMainCourse(e.target.value); setDivision(''); }} className={field}>
+              <select id="up-course" value={mainCourse} onChange={(e) => { touch('course'); setMainCourse(e.target.value); setDivision(''); }} className={field}>
                 <option value="">Select a course</option>
                 {courseOptions.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
+              {mark('course')}
             </div>
             {divisions.length > 0 && (
               <div>
@@ -247,10 +292,20 @@ export function NotesUploadPage() {
             )}
             <div>
               <label htmlFor="up-sem" className={label}>Semester</label>
-              <select id="up-sem" value={semester} onChange={(e) => setSemester(e.target.value)} className={field}>
+              <select id="up-sem" value={semester} onChange={(e) => { touch('semester'); setSemester(e.target.value); }} className={field}>
                 <option value="">Select a semester</option>
                 {Array.from({ length: maxSem }, (_, i) => i + 1).map((s) => <option key={s} value={s}>Semester {s}</option>)}
               </select>
+              {mark('semester')}
+            </div>
+            <div>
+              <ExtraCourses value={extras} onChange={(v) => { touch('extras'); setExtras(v); }} main={{ course, semester: Number(semester) }}
+                onMain={(m, rest) => {
+                  (['course', 'semester', 'extras'] as const).forEach(touch);
+                  const sp = splitCourse(m.course); setMainCourse(sp.main); setDivision(sp.division);
+                  setSemester(m.semester ? String(m.semester) : ''); setExtras(rest);
+                }} />
+              {mark('extras')}
             </div>
             <div>
               <span className={label}>For students of</span>
@@ -259,7 +314,8 @@ export function NotesUploadPage() {
             </div>
             <div>
               <label htmlFor="up-code" className={label}>Subject or paper code (optional)</label>
-              <input id="up-code" list="up-subjects" value={subjectCode} onChange={(e) => setSubjectCode(e.target.value.trim())} placeholder="Search or type a code, e.g. 32341101" className={field} />
+              <input id="up-code" list="up-subjects" value={subjectCode} onChange={(e) => { touch('subjectCode'); setSubjectCode(e.target.value.trim()); }} placeholder="Search or type a code, e.g. 32341101" className={field} />
+              {mark('subjectCode')}
               <datalist id="up-subjects">
                 {subjects.map((s) => <option key={s.code} value={s.code}>{`${s.code} — ${s.title}`}</option>)}
               </datalist>
@@ -267,7 +323,8 @@ export function NotesUploadPage() {
             {type === 'PYQ' && (
               <div>
                 <label htmlFor="up-year" className={label}>Exam year</label>
-                <input id="up-year" inputMode="numeric" maxLength={4} value={year} onChange={(e) => setYearInput(e.target.value.replace(/\D/g, ''))} placeholder="e.g. 2024" className={field} />
+                <input id="up-year" inputMode="numeric" maxLength={4} value={year} onChange={(e) => { touch('year'); setYearInput(e.target.value.replace(/\D/g, '')); }} placeholder="e.g. 2024" className={field} />
+                {mark('year')}
               </div>
             )}
             <div>
@@ -284,6 +341,10 @@ export function NotesUploadPage() {
         {step === 2 && (
           <>
             <p className="text-[15px] text-ink-muted">This is how your upload will look to others. It goes live after a quick check.</p>
+            <p className="text-[15px] font-semibold text-ink">
+              {[type, course, semester && `Semester ${semester}`, subjectCode && `Code ${subjectCode}`, year].filter(Boolean).join(' · ')}
+            </p>
+            {!!preview.extraCourses?.length && <p className="text-[13px] text-ink">Also for: {extraCoursesLabel(preview.extraCourses)}</p>}
             <div className="mx-auto w-48" inert>
               <NoteCard note={preview} saved={false} onToggleSave={() => {}} />
             </div>

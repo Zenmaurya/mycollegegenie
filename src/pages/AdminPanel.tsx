@@ -70,6 +70,10 @@ import { AdminStays } from './admin/AdminStays';
 import { AdminBlogs } from './admin/AdminBlogs';
 import { CollegeMMY_EVENTS } from '../components/UpcomingEventsCarousel';
 import { openSafeExternalUrl } from '../lib/security';
+import { compressImage } from '../lib/compressImage';
+import { ExtraCourses } from '../components/notes/ExtraCourses';
+import { cleanExtraCourses, extraCoursesLabel } from '../lib/notes';
+import type { ExtraCourse } from '../types';
 
 
 interface AdminPanelProps {
@@ -146,7 +150,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
     link: '',
     directDownloadLink: '',
     tags: '',
-    file: null as File | null
+    file: null as File | null,
+    ...({} as { extraCourses?: ExtraCourse[] }),
   });
 
   const [isUploading, setIsUploading] = useState(false);
@@ -404,14 +409,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
   const uploadImageToEndpoint = async (file: File, endpoint: string): Promise<string> => {
     const { data: { session } } = await supabase.auth.getSession();
     const formData = new FormData();
-    formData.append('image', file);
+    // Phone photos exceed the server's 5 MB limit; shrink first (GIFs untouched, to keep animation).
+    formData.append('image', file.type === 'image/gif' ? file : await compressImage(file, 1600), file.name);
     const API_URL = import.meta.env.VITE_API_URL || 'https://api.mycollegegenie.in';
     const res = await fetch(`${API_URL}${endpoint}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${session?.access_token}` },
       body: formData,
     });
-    if (!res.ok) throw new Error('Image upload failed');
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `Image upload failed (${res.status})`);
     const data = await res.json();
     return data.url;
   };
@@ -747,6 +753,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
       toast.error('Please select a course');
       return;
     }
+    if (!editingResource && !formData.file && !formData.link.trim()) {
+      toast.error('Add a file or a link');
+      return;
+    }
     setIsUploading(true);
     try {
       let finalLink = formData.link;
@@ -787,6 +797,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
           updatedData.directDownloadLink = null;
         }
 
+        updatedData.extraCourses = formData.extraCourses && cleanExtraCourses(formData.extraCourses, formData.course, formData.semester);
         const { file, ...dataToUpload } = updatedData;
         await updateResource(editingResource.id, dataToUpload);
         toast.success('Resource updated successfully!');
@@ -794,7 +805,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
       } else {
         const resourceData: any = {
           ...formData,
-          link: finalLink || 'https://example.com',
+          link: finalLink,
           tags: formData.tags.split(',').map(t => t.trim()).filter(t => t !== ''),
           uploader: user?.displayName || 'Admin',
           isApproved: true // Admin uploads are auto-approved
@@ -806,6 +817,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
           resourceData.directDownloadLink = null;
         }
 
+        resourceData.extraCourses = formData.extraCourses && cleanExtraCourses(formData.extraCourses, formData.course, formData.semester);
         const { file, ...dataToUpload } = resourceData;
         await uploadResource(dataToUpload);
         toast.success('Resource published successfully!');
@@ -828,6 +840,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
       setResourceSubTab('approved');
     } catch (error) {
       console.error('Failed to process resource:', error);
+      toast.dismiss('upload-toast'); // otherwise the "Uploading 100%" toast never goes away
       toast.error(error instanceof Error ? error.message : 'Failed to process resource. Please check if there are missing fields.');
     } finally {
       setIsUploading(false);
@@ -889,6 +902,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
       title: resource.title,
       type: resource.type,
       course: resource.course,
+      extraCourses: resource.extraCourses,
       semester: resource.semester,
       subCategory: resource.subCategory,
       description: resource.description,
@@ -1532,6 +1546,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
                     </div>
                   </div>
 
+                  <ExtraCourses value={formData.extraCourses ?? []} onChange={(extraCourses) => setFormData({ ...formData, extraCourses })}
+                    main={{ course: formData.course, semester: formData.semester }}
+                    onMain={(m, extraCourses) => setFormData({ ...formData, course: m.course, semester: m.semester, extraCourses })} />
+
                   <div className="space-y-2.5">
                     <label className="text-[10px] sm:text-xs font-black text-gray-400 uppercase tracking-widest ml-1">Resource Link (Google Drive/YouTube)</label>
                     <input 
@@ -1672,7 +1690,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
                           <div className="min-w-0 flex-1">
                             <h3 className="text-sm sm:text-base font-black text-gray-900 truncate tracking-tight">{resource.title}</h3>
                             <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-1.5 mt-1.5 text-[10px] sm:text-xs text-gray-400 font-black uppercase tracking-widest">
-                              <span className="flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {resource.course}</span>
+                              <span className="flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {resource.course}{!!resource.extraCourses?.length && ` + ${extraCoursesLabel(resource.extraCourses)}`}</span>
                               <span className="bg-gray-50 px-2 py-0.5 rounded-lg">Sem {resource.semester}</span>
                               <span className="flex items-center gap-1.5"><UserIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {resource.uploader}</span>
                             </div>
@@ -1917,7 +1935,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
                             const url = await uploadImageToEndpoint(file, '/api/news/upload-image');
                             setNewsFormData(prev => ({...prev, imageUrl: url}));
                             toast.success('Image uploaded!');
-                          } catch { toast.error('Upload failed'); }
+                          } catch (err) { toast.error(err instanceof Error ? err.message : 'Upload failed'); }
                           finally { setIsUploadingNewsImage(false); }
                         }}
                       />
@@ -2177,7 +2195,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
                               const url = await uploadImageToEndpoint(file, '/api/pg/upload-image');
                               setPgEditImages(prev => [...prev, url]);
                               toast.success('Photo added!');
-                            } catch { toast.error('Upload failed'); }
+                            } catch (err) { toast.error(err instanceof Error ? err.message : 'Upload failed'); }
                             finally { setIsUploadingPGImage(false); }
                           }} />
                         </label>
@@ -2708,7 +2726,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
                                           setCarouselEditForm(prev => ({ ...prev, imageUrl: url }));
                                           toast.success('Image uploaded successfully!', { id });
                                         } catch (err) {
-                                          toast.error('Image upload failed', { id });
+                                          toast.error(err instanceof Error ? err.message : 'Image upload failed', { id });
                                         } finally {
                                           setIsUploadingCarouselImageInline(false);
                                         }
@@ -2874,7 +2892,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
                             const url = await uploadImageToEndpoint(file, '/api/ads/upload-image');
                             setAdFormData(prev => ({...prev, image_url: url}));
                             toast.success('Banner image uploaded!');
-                          } catch { toast.error('Upload failed'); }
+                          } catch (err) { toast.error(err instanceof Error ? err.message : 'Upload failed'); }
                           finally { setIsUploadingAdImage(false); }
                         }}
                       />

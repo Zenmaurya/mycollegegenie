@@ -1,7 +1,7 @@
 /**
  * Pure helpers for /notes (no network/env imports so they run in node:test).
  */
-import type { Resource, ResourceType } from '../types';
+import type { ExtraCourse, Resource, ResourceType } from '../types';
 import { COURSE_METADATA, College_COURSES } from '../constants';
 
 export const RESOURCE_REPORT_REASONS = ['Wrong file', 'Copyright', 'Low quality', 'Spam', 'Other'] as const;
@@ -148,8 +148,28 @@ export function mapNote(raw: any): Resource {
     helpfulNo: Number(raw.helpful_no) || 0,
     isHidden: Boolean(raw.is_hidden),
     stream: raw.stream ?? null,
+    extraCourses: raw.extra_courses ?? [],
   };
 }
+
+export const MAX_EXTRA_COURSES = 5;
+
+/** What gets saved: no blanks, repeats or the main course. semester 0 means "same as the main one". */
+export function cleanExtraCourses(list: ExtraCourse[], mainCourse: string, mainSemester: number): ExtraCourse[] {
+  const out = new Map<string, ExtraCourse>();
+  for (const { course, semester } of list) {
+    if (course && course !== mainCourse && !out.has(course)) out.set(course, { course, semester: semester || mainSemester });
+  }
+  return [...out.values()].slice(0, MAX_EXTRA_COURSES);
+}
+
+/** Swap an extra course with the main one. */
+export function makeMainCourse(main: ExtraCourse, extras: ExtraCourse[], index: number) {
+  const next = extras[index];
+  return { course: next.course, semester: next.semester || main.semester, extras: extras.map((e, i) => (i === index ? main : e)) };
+}
+
+export const extraCoursesLabel = (list: ExtraCourse[]) => list.map((e) => `${courseShort(e.course)} (Sem ${e.semester})`).join(', ');
 
 /** Leaving sections mode: carry the viewer's default course/semester into the URL unless it already has them. */
 export function withPickDefaults(params: URLSearchParams, pick: { course: string; semester: string }): URLSearchParams {

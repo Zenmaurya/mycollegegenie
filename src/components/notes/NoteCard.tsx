@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BookOpen, ClipboardList, FileText, Heart, ListChecks, PlayCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
-import { courseLabel, formatHelpedPct, yearFromTitle } from '../../lib/notes';
+import { extraCoursesLabel, courseLabel,formatHelpedPct, yearFromTitle } from '../../lib/notes';
 import type { Resource, ResourceType } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Menu } from '../ui/Menu';
@@ -31,6 +31,7 @@ function NoteCardImpl({ note, saved, onToggleSave }: Props) {
   const official = note.type === 'Syllabus' && (note.uploaderRole === 'admin' || note.uploaderRole === 'moderator');
   const helped = formatHelpedPct(note.helpfulYes ?? 0, note.helpfulNo ?? 0);
 
+  const more = note.extraCourses?.length ?? 0;
   const course = note.course ? courseLabel(note.course) : '';
   const stats = [note.downloads ? `Helped ${note.downloads}` : '', note.pageCount ? `${note.pageCount} pages` : ''].filter(Boolean).join(' · ');
 
@@ -68,6 +69,7 @@ function NoteCardImpl({ note, saved, onToggleSave }: Props) {
         {(course || note.semester > 0) && (
           <div className="flex min-w-0 flex-wrap gap-1">
             {course && <span className="max-w-full truncate rounded-md bg-brand-soft px-1.5 py-0.5 text-[12px] font-semibold text-brand" title={note.course}>{course}</span>}
+            {more > 0 && <span className="shrink-0 rounded-md bg-brand-soft px-1.5 py-0.5 text-[12px] font-semibold text-brand" title={extraCoursesLabel(note.extraCourses!)} aria-label={`Also for ${extraCoursesLabel(note.extraCourses!)}`}>+{more}</span>}
             {note.semester > 0 && <span className="shrink-0 rounded-md bg-canvas px-1.5 py-0.5 text-[12px] font-semibold text-ink">Sem {note.semester}</span>}
           </div>
         )}
