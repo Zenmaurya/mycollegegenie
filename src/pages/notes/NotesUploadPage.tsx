@@ -7,13 +7,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { COURSE_METADATA } from '../../constants';
 import { cleanExtraCourses, extraCoursesLabel, DIVISIONS, MAIN_COURSES,STREAMS, canonicalCourse, joinCourse, splitCourse, currentSemester, titleFromFilename, uploadProblem, yearFromTitle } from '../../lib/notes';
+import { sha256Hex } from '../../lib/fileHash';
 import { readPdfText, renderPdfThumb } from '../../lib/pdfThumb';
 import { allSure, parsePaperDetails, suggestedTitle, type PaperDetails } from '../../lib/paperDetails';
+import { duplicateOf, duplicateText, type Duplicate } from '../../lib/publishNote';
 import { ACCEPT, MAX_FILE_SIZE, publishNote, subCategoryOf, type Thumb } from '../../lib/publishNote';
 import { uploadFile } from '../../services/resourceService';
 import { NotesService } from '../../services/notesService';
 import type { ExtraCourse, Resource, ResourceType } from '../../types';
 import { ExtraCourses } from '../../components/notes/ExtraCourses';
+import { SimilarUploads } from '../../components/notes/SimilarUploads';
 import { NoteCard } from '../../components/notes/NoteCard';
 import { Segmented } from '../../components/ui/Segmented';
 import { Button } from '../../components/ui/button';
@@ -68,6 +71,8 @@ export function NotesUploadPage() {
 
   const [extras, setExtras] = useState<ExtraCourse[]>([]);
   const [reading, setReading] = useState(false);
+  const [fileHash, setFileHash] = useState<string>();
+  const [duplicate, setDuplicate] = useState<Duplicate | null>(null);
   const [marks, setMarks] = useState<Partial<Record<AutoField, Mark>>>({});
   const touched = useRef(new Set<AutoField>()); // fields the user typed are never overwritten
   const latestFile = useRef<File | null>(null);
@@ -118,7 +123,7 @@ export function NotesUploadPage() {
       .finally(() => { if (latestFile.current === f) setReading(false); });
   };
 
-  const clearFile = () => { latestFile.current = null; setReading(false); setFile(null); setThumb(null); thumbJob.current = Promise.resolve(null); };
+  const clearFile = () => { setFileHash(undefined); setDuplicate(null); latestFile.current = null; setReading(false); setFile(null); setThumb(null); thumbJob.current = Promise.resolve(null); };
 
   const onDrop = useCallback((files: File[]) => {
     const f = files[0];
@@ -126,6 +131,13 @@ export function NotesUploadPage() {
     setFile(f);
     setLink('');
     readDetails(f);
+    setFileHash(undefined); setDuplicate(null);
+    sha256Hex(f).then(async (h) => {
+      if (latestFile.current !== f) return;
+      setFileHash(h);
+      const d = await NotesService.findDuplicate(h).catch(() => null);
+      if (latestFile.current === f) setDuplicate(d);
+    }).catch(() => { /* the upload repeats the check */ });
     setThumb(null);
     thumbJob.current = f.type === 'application/pdf'
       ? renderPdfThumb(f).then((r) => { setThumb(r); return r; }).catch(() => null) // a thumbnail failure never blocks publishing
@@ -170,6 +182,17 @@ export function NotesUploadPage() {
     extraCourses: cleanExtraCourses(extras, course, Number(semester) || 0),
   }), [title, description, type, course, semester, subjectCode, thumbUrl, thumb, yearNum, appUser, stream, extras]);
 
+  // Checked on the Publish step, with the final details. Upload-anyway resets when the details change.
+  const similarKey = { type, course, semester, subjectCode, year: yearNum, title: title.trim() };
+  const similar = useQuery({
+    queryKey: ['notes-similar', similarKey],
+    queryFn: () => NotesService.findSimilar(similarKey),
+    enabled: !!user && step === 2,
+    staleTime: 60_000,
+  }).data ?? [];
+  const [similarOkFor, setSimilarOkFor] = useState('');
+  const similarOk = similarOkFor === JSON.stringify(similarKey);
+
   if (isAuthLoading) return null;
   if (!user) return <Navigate to="/login" replace state={{ from: { pathname: location.pathname } }} />;
 
@@ -179,15 +202,18 @@ export function NotesUploadPage() {
     setProgress(0);
     try {
       const id = await publishNote(
-        { file, link: trimmedLink, onProgress: setProgress },
+        { file, fileHash, link: trimmedLink, onProgress: setProgress },
         {
           title: title.trim(), description, type, course, semester: Number(semester), subjectCode, subject: knownSubject?.title,
+          replacesId: similar.length && similarOk ? similar[0].id : undefined,
           tags: tags.split(',').map((x) => x.trim()).filter(Boolean), year: yearNum, stream: stream || null, extraCourses: extras,
         },
-        { upload: uploadFile, thumb: () => thumbJob.current, create: NotesService.create },
+        { upload: uploadFile, thumb: () => thumbJob.current, create: NotesService.create, hash: sha256Hex, findDuplicate: NotesService.findDuplicate },
       );
       setDoneId(id);
     } catch (e) {
+      const d = duplicateOf(e);
+      if (d) setDuplicate(d);
       toast.error(e instanceof Error ? e.message : 'Upload failed. Please try again.');
     } finally { setBusy(false); }
   };
@@ -220,7 +246,7 @@ export function NotesUploadPage() {
     );
   }
 
-  const problem = step === 0 ? (reading ? 'Reading details from the file…' : fileProblem) : step === 1 ? detailsProblem || fileProblem : '';
+  const problem = duplicate ? `${duplicateText(duplicate)}. Choose another file.` : step === 0 ? (reading ? 'Reading details from the file…' : fileProblem) : step === 1 ? detailsProblem || fileProblem : '';
   return (
     <main className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[640px] flex-col gap-4 px-4 py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -345,6 +371,10 @@ export function NotesUploadPage() {
               {[type, course, semester && `Semester ${semester}`, subjectCode && `Code ${subjectCode}`, year].filter(Boolean).join(' · ')}
             </p>
             {!!preview.extraCourses?.length && <p className="text-[13px] text-ink">Also for: {extraCoursesLabel(preview.extraCourses)}</p>}
+            {similar.length > 0 && (
+              <SimilarUploads items={similar} accepted={similarOk} disabled={busy} cancelLabel="Don't upload"
+                onAccept={() => setSimilarOkFor(JSON.stringify(similarKey))} onCancel={() => { clearFile(); setStep(0); }} />
+            )}
             <div className="mx-auto w-48" inert>
               <NoteCard note={preview} saved={false} onToggleSave={() => {}} />
             </div>
@@ -358,11 +388,12 @@ export function NotesUploadPage() {
       </div>
 
       {problem && <p role="alert" className="text-[13px] text-danger">{problem}</p>}
+      {duplicate && <Link to={`/notes/${duplicate.id}`} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-brand hover:underline">Open the existing upload</Link>}
       <div className="sticky bottom-0 flex gap-2 bg-canvas py-2">
         {step > 0 && <Button variant="secondary" disabled={busy} onClick={() => setStep(step - 1)}>Back</Button>}
         {step < 2
           ? <Button className="flex-1" disabled={!!problem} onClick={() => setStep(step + 1)}>Next</Button>
-          : <Button className="flex-1" loading={busy} onClick={publish}>Publish</Button>}
+          : <Button className="flex-1" loading={busy} disabled={similar.length > 0 && !similarOk} onClick={publish}>Publish</Button>}
       </div>
     </main>
   );

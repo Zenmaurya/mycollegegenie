@@ -70,6 +70,8 @@ export interface Resource {
   stream?: string | null;
   /** Other courses this resource also belongs to; course/semester above are the main ones. */
   extraCourses?: ExtraCourse[];
+  /** Set when uploaded as a better version of this resource. */
+  replacesId?: string | null;
 }
 
 export interface User {

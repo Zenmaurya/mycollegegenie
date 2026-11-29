@@ -1691,6 +1691,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
                             <h3 className="text-sm sm:text-base font-black text-gray-900 truncate tracking-tight">{resource.title}</h3>
                             <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-1.5 mt-1.5 text-[10px] sm:text-xs text-gray-400 font-black uppercase tracking-widest">
                               <span className="flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {resource.course}{!!resource.extraCourses?.length && ` + ${extraCoursesLabel(resource.extraCourses)}`}</span>
+                              {resource.replacesId && <a href={`/notes/${resource.replacesId}`} target="_blank" rel="noreferrer" className="font-bold text-amber-700 underline">Uploaded as a better version: compare with the old one</a>}
                               <span className="bg-gray-50 px-2 py-0.5 rounded-lg">Sem {resource.semester}</span>
                               <span className="flex items-center gap-1.5"><UserIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {resource.uploader}</span>
                             </div>

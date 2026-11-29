@@ -7,14 +7,16 @@ import { useAuth } from '../../context/AuthContext';
 import { COURSE_METADATA } from '../../constants';
 import { DIVISIONS, MAIN_COURSES, NOTES_COURSES, STREAMS, joinCourse } from '../../lib/notes';
 import { parsePaperDetails } from '../../lib/paperDetails';
+import { sha256Hex } from '../../lib/fileHash';
 import { readPdfText, renderPdfThumb } from '../../lib/pdfThumb';
-import { ACCEPT, MAX_BULK_FILES, MAX_FILE_SIZE, addToQueue, detailsToRow, publishNote, rowProblem, rowTarget, rowType, rowYear, runQueue, type BulkRow, type CheckField } from '../../lib/publishNote';
+import { ACCEPT, MAX_BULK_FILES, MAX_FILE_SIZE, addToQueue, detailsToRow, publishNote, rowProblem, rowTarget, rowType, rowYear, runQueue, duplicateOf, duplicateText, type BulkRow, type CheckField } from '../../lib/publishNote';
 import { uploadFile } from '../../services/resourceService';
 import { NotesService } from '../../services/notesService';
 import type { ResourceType } from '../../types';
 import { Segmented } from '../../components/ui/Segmented';
 import { Button } from '../../components/ui/button';
 import { ExtraCourses } from '../../components/notes/ExtraCourses';
+import { SimilarUploads } from '../../components/notes/SimilarUploads';
 
 const TYPES: ResourceType[] = ['Note', 'PYQ', 'Book', 'Syllabus']; // a Playlist is a link, not a file
 const field = 'min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-[15px] text-ink focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60';
@@ -49,9 +51,24 @@ export function NotesBulkUploadPage() {
     readQueue.current = readQueue.current.then(async () => {
       if (!rowsRef.current.some((r) => r.id === id)) return; // removed meanwhile
       const text = file.type === 'application/pdf' ? await readPdfText(file).catch(() => '') : '';
-      patch(id, detailsToRow(parsePaperDetails(text, file.name)));
+      // A failed check is not a duplicate: the upload repeats it and the server refuses an exact repeat anyway.
+      const fileHash = await sha256Hex(file).catch(() => undefined);
+      const duplicate = fileHash ? await NotesService.findDuplicate(fileHash).catch(() => null) : null;
+      const details = detailsToRow(parsePaperDetails(text, file.name));
+      // Compared with what was read from the file; the batch choices fill what was not found.
+      const row = { ...rowsRef.current.find((r) => r.id === id)!, ...details };
+      const b = batchRef.current;
+      const target = rowTarget(row, b);
+      const similar = duplicate ? [] : await NotesService.findSimilar({
+        type: rowType(row, b.type), course: target.course, semester: target.semester, subjectCode: row.subjectCode,
+        year: rowYear(row, rowType(row, b.type)), title: row.title,
+      }).catch(() => []);
+      patch(id, { ...details, fileHash, duplicate, similar });
     }).catch(() => patch(id, { reading: false }));
   };
+
+  const batchRef = useRef({ type, course: joinCourse(mainCourse, division), semester });
+  batchRef.current = { type, course: joinCourse(mainCourse, division), semester };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     accept: ACCEPT, multiple: true, maxSize: MAX_FILE_SIZE, disabled: busy,
@@ -85,8 +102,9 @@ export function NotesBulkUploadPage() {
   const course = joinCourse(mainCourse, division);
   const divisions = DIVISIONS[mainCourse] ?? [];
   const maxSem = COURSE_METADATA[course]?.semesters ?? COURSE_METADATA[mainCourse]?.semesters ?? 8;
-  const pending = rows.filter((r) => r.status !== 'done');
-  const doneCount = rows.length - pending.length;
+  const pending = rows.filter((r) => r.status !== 'done' && !r.duplicate);
+  const doneCount = rows.filter((r) => r.status === 'done').length;
+  const dupCount = rows.filter((r) => r.duplicate).length;
   const batch = { course, semester };
   const problem = !rows.length ? 'Add files to continue.' : rows.some((r) => r.reading) ? 'Reading details from your files…'
     : pending.some((r) => rowProblem(r, rowType(r, type), batch)) ? 'Fix the highlighted files.' : '';
@@ -101,10 +119,10 @@ export function NotesBulkUploadPage() {
       const row = rowsRef.current.find((r) => r.id === id)!;
       // On retry the stored file is reused even if the type changed: only its storage folder differs.
       return publishNote(
-        { file: row.file, uploadedUrl: row.uploadedUrl, onUploaded: (uploadedUrl) => patch(id, { uploadedUrl }) },
-        { ...meta, type: rowType(row, type), course: rowTarget(row, batch).course, semester: Number(rowTarget(row, batch).semester), title: row.title.trim(), subjectCode: row.subjectCode, year: rowYear(row, rowType(row, type)), extraCourses: row.extraCourses ?? [] },
-        { upload: uploadFile, thumb: async (f) => (f.type === 'application/pdf' ? renderPdfThumb(f) : null), create: NotesService.create },
-      );
+        { file: row.file, fileHash: row.fileHash, uploadedUrl: row.uploadedUrl, onUploaded: (uploadedUrl) => patch(id, { uploadedUrl }) },
+        { ...meta, type: rowType(row, type), course: rowTarget(row, batch).course, semester: Number(rowTarget(row, batch).semester), title: row.title.trim(), subjectCode: row.subjectCode, replacesId: row.similarOk ? row.similar?.[0]?.id : undefined, year: rowYear(row, rowType(row, type)), extraCourses: row.extraCourses ?? [] },
+        { upload: uploadFile, thumb: async (f) => (f.type === 'application/pdf' ? renderPdfThumb(f) : null), create: NotesService.create, hash: sha256Hex, findDuplicate: NotesService.findDuplicate },
+      ).catch((e) => { const duplicate = duplicateOf(e); if (duplicate) patch(id, { duplicate }); throw e; });
     }, patch);
     setBusy(false);
     if (left.current) return;
@@ -166,7 +184,7 @@ export function NotesBulkUploadPage() {
       <ul className="flex-1 space-y-3">
         {rows.map((r, i) => {
           const locked = busy || r.status === 'done';
-          const rowError = r.status === 'done' || r.reading ? null : rowProblem(r, rowType(r, type), batch) ?? r.error ?? null;
+          const rowError = r.status === 'done' || r.reading || r.duplicate ? null : rowProblem(r, rowType(r, type), batch) ?? r.error ?? null;
           const maxRowSem = COURSE_METADATA[rowTarget(r, batch).course]?.semesters ?? 8;
           return (
             <li key={r.id} className={`space-y-2 rounded-card border bg-surface p-3 ${rowError ? 'border-danger' : 'border-line'}`}>
@@ -177,7 +195,16 @@ export function NotesBulkUploadPage() {
                 {r.status === 'done' && <Link to={`/notes/${r.noteId}`} target="_blank" className="inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold text-success"><CheckCircle2 className="h-4 w-4" aria-hidden />Uploaded</Link>}
                 {!locked && <button type="button" aria-label={`Remove ${r.file.name}`} className="grid h-11 w-11 place-items-center" onClick={() => update((list) => list.filter((x) => x.id !== r.id))}><X className="h-4 w-4" /></button>}
               </div>
-              {r.status !== 'done' && !r.reading && (
+              {r.duplicate && (
+                <p className="text-[13px] font-semibold text-ink">
+                  {duplicateText(r.duplicate)}. It will be skipped. <Link to={`/notes/${r.duplicate.id}`} target="_blank" className="text-brand hover:underline">Open it</Link>
+                </p>
+              )}
+              {!!r.similar?.length && r.status !== 'done' && (
+                <SimilarUploads items={r.similar} accepted={!!r.similarOk} disabled={busy} cancelLabel="Skip this file"
+                  onAccept={() => patch(r.id, { similarOk: true })} onCancel={() => update((list) => list.filter((x) => x.id !== r.id))} />
+              )}
+              {r.status !== 'done' && !r.reading && !r.duplicate && (
                 <div className="flex flex-wrap gap-2">
                   <label className="w-36"><span className={small}>Type</span>
                     <select value={r.docType ?? ''} disabled={locked} onChange={(e) => edit(r, 'type', e.target.value)} className={field}>
@@ -212,7 +239,7 @@ export function NotesBulkUploadPage() {
                     onMain={(m, rest) => patch(r.id, { course: m.course, semester: m.semester ? String(m.semester) : '', extraCourses: rest, check: r.check?.filter((k) => k !== 'course') })} />
                 </div>
               )}
-              {r.status !== 'done' && !!r.check?.length && <p className="text-[13px] font-semibold text-ink">⚠ Please check: {r.check.map((k) => CHECK_LABEL[k]).join(', ')}</p>}
+              {r.status !== 'done' && !r.duplicate && !!r.check?.length && <p className="text-[13px] font-semibold text-ink">⚠ Please check: {r.check.map((k) => CHECK_LABEL[k]).join(', ')}</p>}
               {rowError && <p role="alert" className="text-[13px] text-danger">{rowError}</p>}
             </li>
           );
@@ -221,10 +248,10 @@ export function NotesBulkUploadPage() {
 
       <div className="sticky bottom-0 space-y-2 bg-canvas py-2">
         <p className="text-[13px] text-ink-muted" aria-live="polite">
-          {rows.length ? `${doneCount} of ${rows.length} uploaded. ` : ''}{pending.length || !rows.length ? problem || (toCheck ? `${toCheck} file(s) marked ⚠. Check them before uploading.` : '') : 'All done. Student uploads go live after review.'}
+          {rows.length ? `${doneCount} of ${rows.length - dupCount} uploaded. ` : ''}{dupCount ? `${dupCount} already on the site, skipped. ` : ''}{pending.length || !rows.length ? problem || (toCheck ? `${toCheck} file(s) marked ⚠. Check them before uploading.` : '') : 'All done. Student uploads go live after review.'}
         </p>
         <div className="flex gap-2">
-          {doneCount > 0 && <Button variant="secondary" disabled={busy} onClick={() => update((list) => list.filter((r) => r.status !== 'done'))}>Clear uploaded</Button>}
+          {doneCount + dupCount > 0 && <Button variant="secondary" disabled={busy} onClick={() => update((list) => list.filter((r) => r.status !== 'done' && !r.duplicate))}>Clear finished</Button>}
           <Button className="flex-1" loading={busy} disabled={!!problem || !pending.length} onClick={start}>
             {pending.some((r) => r.status === 'failed') ? `Upload remaining ${pending.length}` : `Upload ${pending.length || ''} file${pending.length === 1 ? '' : 's'}`}
           </Button>

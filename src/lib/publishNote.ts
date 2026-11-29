@@ -5,7 +5,7 @@
 import type { ResourceType } from '../types';
 import type { NoteInput } from '../services/notesService';
 import { cleanExtraCourses, titleFromFilename, yearFromTitle } from './notes';
-import type { ExtraCourse } from '../types';
+import type { ExtraCourse, Resource } from '../types';
 import { suggestedTitle, type PaperDetails } from './paperDetails';
 
 export const MAX_FILE_SIZE = 15 * 1024 * 1024; // same limit as the API
@@ -22,15 +22,23 @@ const DIRECT_EXT = ['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png', '.gif'];
 
 export type Thumb = { blob: Blob; pageCount: number };
 export type NoteMeta = Pick<NoteInput, 'type' | 'title' | 'description' | 'course' | 'semester' | 'subjectCode' | 'tags'> & {
-  year: number | null; stream: string | null; subject?: string; extraCourses?: ExtraCourse[];
+  year: number | null; stream: string | null; subject?: string; extraCourses?: ExtraCourse[]; replacesId?: string;
 };
 export type PublishDeps = {
   upload(file: File, folder: 'notes' | 'pyqs' | 'books' | 'resources' | 'thumbnails', meta?: { course?: string; subject?: string; subjectCode?: string }, onProgress?: (percent: number) => void): Promise<string>;
   thumb(file: File): Promise<Thumb | null>;
   create(input: NoteInput): Promise<string>;
+  /** Both optional: without them no duplicate check is made (the server still refuses an exact repeat). */
+  hash?(file: File): Promise<string>;
+  findDuplicate?(hash: string): Promise<Duplicate | null>;
 };
+export type Duplicate = { id: string; title: string; status: 'live' | 'in_review' | 'hidden' };
+export const duplicateText = (d: Duplicate) =>
+  `Already on the site${d.status === 'live' ? '' : d.status === 'in_review' ? ' (waiting for review)' : ' (hidden)'}: ${d.title}`;
+/** The duplicate behind an error, from our own check or the server's 409. */
+export const duplicateOf = (e: unknown): Duplicate | null => (e as any)?.duplicate ?? (e as any)?.data?.duplicate ?? null;
 /** uploadedUrl: set on a retry whose file already reached storage, so it is not sent twice. */
-export type NoteSource = { file?: File | null; link?: string; uploadedUrl?: string; onUploaded?: (url: string) => void; onProgress?: (percent: number) => void };
+export type NoteSource = { file?: File | null; link?: string; uploadedUrl?: string; fileHash?: string; onUploaded?: (url: string) => void; onProgress?: (percent: number) => void };
 
 export async function publishNote(source: NoteSource, meta: NoteMeta, deps: PublishDeps): Promise<string> {
   const { file } = source;
@@ -39,6 +47,11 @@ export async function publishNote(source: NoteSource, meta: NoteMeta, deps: Publ
   let finalLink = link;
   let thumbnailUrl: string | null = null;
   let pageCount: number | null = null;
+  const fileHash = file && deps.hash ? source.fileHash ?? await deps.hash(file) : undefined;
+  if (fileHash && deps.findDuplicate) {
+    const duplicate = await deps.findDuplicate(fileHash);
+    if (duplicate) throw Object.assign(new Error(duplicateText(duplicate)), { duplicate });
+  }
   if (file) {
     finalLink = source.uploadedUrl || await deps.upload(file, FOLDER[meta.type], { course: meta.course, subject: subject ?? meta.title, subjectCode: meta.subjectCode }, source.onProgress);
     source.onUploaded?.(finalLink);
@@ -56,7 +69,7 @@ export async function publishNote(source: NoteSource, meta: NoteMeta, deps: Publ
   return deps.create({
     ...fields, extraCourses: cleanExtraCourses(meta.extraCourses ?? [], meta.course, meta.semester),
     subCategory: SUBCATEGORY[meta.type], link: finalLink,
-    directDownloadLink: file ? finalLink : isDirectLink ? link : '', thumbnailUrl, pageCount,
+    directDownloadLink: file ? finalLink : isDirectLink ? link : '', thumbnailUrl, pageCount, ...(fileHash ? { fileHash } : {}),
   });
 }
 
@@ -64,6 +77,9 @@ export async function publishNote(source: NoteSource, meta: NoteMeta, deps: Publ
 export type BulkRow = {
   id: string; file: File; title: string; subjectCode: string; year: string | null;
   status: 'ready' | 'uploading' | 'done' | 'failed'; error?: string; uploadedUrl?: string; noteId?: string;
+  fileHash?: string; duplicate?: Duplicate | null;
+  /** Live uploads that look like the same paper; similarOk = the user chose to upload anyway. */
+  similar?: Resource[]; similarOk?: boolean;
   /** '' or unset: use the course/semester chosen for the whole batch. */
   course?: string; semester?: string; reading?: boolean; check?: CheckField[]; docType?: ResourceType; extraCourses?: ExtraCourse[];
 };
@@ -111,6 +127,7 @@ export function rowYear(row: BulkRow, type: ResourceType): number | null {
 
 export function rowProblem(row: BulkRow, type: ResourceType, batch?: { course: string; semester: string }): string | null {
   if (!row.title.trim()) return 'Add a title.';
+  if (row.similar?.length && !row.similarOk) return 'This may already be on the site: skip it or upload it as a better version.';
   if (batch) {
     const target = rowTarget(row, batch);
     if (!target.course) return 'Pick a course.';
@@ -130,7 +147,8 @@ export async function runQueue(ids: string[], publish: (id: string) => Promise<s
       done += 1; inARow = 0;
     } catch (e) {
       patch(id, { status: 'failed', error: e instanceof Error ? e.message : 'Upload failed.' });
-      failed += 1; inARow += 1;
+      failed += 1;
+      inARow = duplicateOf(e) ? 0 : inARow + 1; // a duplicate is the file's problem, not the connection's
       if (inARow >= MAX_FAILURES_IN_A_ROW) return { done, failed, stopped: done + failed < ids.length };
     }
   }

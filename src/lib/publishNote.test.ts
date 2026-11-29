@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
+import { sha256Hex } from './fileHash';
 import { MAX_BULK_FILES, addToQueue, detailsToRow, publishNote, rowTarget, rowType, rowProblem, rowYear, runQueue, type NoteMeta, type PublishDeps } from './publishNote';
 
 const meta: NoteMeta = { type: 'PYQ', title: 'Micro 2023', description: '', course: 'B.Com. (Hons.)', semester: 2, subjectCode: 'C1', year: 2023, stream: null, tags: [] };
@@ -94,4 +95,27 @@ test('a type read from the file wins over the batch type for that row only', () 
   const [row] = addToQueue([], [pdf('book.pdf')]).rows;
   const filled = { ...row, ...detailsToRow({ type: { value: 'Book', sure: false } }) };
   assert.deepStrictEqual([rowType(filled, 'PYQ'), rowType(row, 'PYQ'), filled.check], ['Book', 'PYQ', ['type']]);
+});
+
+test('a file already on the site is not uploaded again; the queue keeps going past duplicates', async () => {
+  const { calls, deps } = fake({ hash: async () => 'h1', findDuplicate: async (h) => (h === 'h1' ? { id: 'old', title: 'Old', status: 'live' } : null) });
+  await assert.rejects(publishNote({ file: pdf() }, meta, deps), (e: any) => e.duplicate?.id === 'old');
+  assert.deepStrictEqual([calls.folders, calls.created], [[], []]);
+  const fresh = fake({ hash: async () => 'h2', findDuplicate: async () => null });
+  await publishNote({ file: pdf() }, meta, fresh.deps);
+  assert.strictEqual(fresh.calls.created[0].fileHash, 'h2');
+  const dup = Object.assign(new Error('dup'), { duplicate: { id: 'x', title: 'X', status: 'live' } });
+  const res = await runQueue(['1', '2', '3', '4'], async (id) => { if (id !== '4') throw dup; return 'n'; }, () => {});
+  assert.deepStrictEqual(res, { done: 1, failed: 3, stopped: false });
+});
+
+test('a row that looks like an existing upload waits for a decision', () => {
+  const [row] = addToQueue([], [pdf('a.pdf')]).rows;
+  const similar = [{ id: 'old' } as any];
+  assert.match(rowProblem({ ...row, similar }, 'Book') ?? '', /may already be on the site/);
+  assert.strictEqual(rowProblem({ ...row, similar, similarOk: true }, 'Book'), null);
+});
+
+test('sha256Hex matches the standard digest', async () => {
+  assert.strictEqual(await sha256Hex(new Blob(['abc'])), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
 });
