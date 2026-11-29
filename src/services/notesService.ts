@@ -1,6 +1,7 @@
 import { fetchWithAuth } from '../lib/apiClient';
 import { mapNote } from '../lib/notes';
 import type { Resource } from '../types';
+import type { Duplicate } from '../lib/publishNote';
 
 export interface NoteFilters {
   q?: string; type?: string; course?: string; semester?: number | string; subjectCode?: string;
@@ -12,7 +13,7 @@ export interface NoteSections {
   subjects: { code: string; title: string; count: number }[]; newThisWeek: Resource[];
 }
 export interface RatingResult { ratingAvg: number | null; ratingCount: number; helpfulYes: number; helpfulNo: number }
-export type NoteInput = Pick<Resource, 'title' | 'description' | 'type' | 'course' | 'semester' | 'subCategory' | 'subjectCode' | 'tags' | 'link' | 'directDownloadLink' | 'thumbnailUrl' | 'pageCount' | 'year' | 'stream' | 'extraCourses'>;
+export type NoteInput = Pick<Resource, 'title' | 'description' | 'type' | 'course' | 'semester' | 'subCategory' | 'subjectCode' | 'tags' | 'link' | 'directDownloadLink' | 'thumbnailUrl' | 'pageCount' | 'year' | 'stream' | 'extraCourses'> & { fileHash?: string; replacesId?: string };
 
 export const NotesService = {
   // sort is always sent: without sort or cursor the API returns the legacy array shape.
@@ -49,6 +50,17 @@ export const NotesService = {
   download: async (id: string): Promise<string> =>
     (await fetchWithAuth(`/api/resources/download/${encodeURIComponent(id)}?json=1`)).url,
 
+  /** The resource already holding a file with this SHA-256, or null. */
+  findDuplicate: async (hash: string): Promise<Duplicate | null> =>
+    (await fetchWithAuth(`/api/resources/duplicate?hash=${encodeURIComponent(hash)}`)).duplicate ?? null,
+
+  /** Live uploads that look like the same paper or book. Empty when there is too little to compare. */
+  findSimilar: async (q: { type: string; course?: string; semester?: number | string; subjectCode?: string; year?: number | null; title?: string }): Promise<Resource[]> => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+    return ((await fetchWithAuth(`/api/resources/similar?${params}`)).items ?? []).map(mapNote);
+  },
+
   create: async (input: NoteInput): Promise<string> => {
     const r = await fetchWithAuth('/api/resources', {
       method: 'POST',
@@ -56,7 +68,7 @@ export const NotesService = {
         title: input.title, description: input.description, type: input.type, course: input.course,
         semester: input.semester, subCategory: input.subCategory, subjectCode: input.subjectCode || '',
         tags: input.tags ?? [], link: input.link, directDownloadLink: input.directDownloadLink || '',
-        thumbnail_url: input.thumbnailUrl ?? null, page_count: input.pageCount ?? null, year: input.year ?? null, stream: input.stream ?? null, extraCourses: input.extraCourses ?? [],
+        thumbnail_url: input.thumbnailUrl ?? null, page_count: input.pageCount ?? null, year: input.year ?? null, stream: input.stream ?? null, extraCourses: input.extraCourses ?? [], fileHash: input.fileHash, replacesId: input.replacesId,
       }),
       timeoutMs: 30_000,
     });

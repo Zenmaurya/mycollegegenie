@@ -337,6 +337,7 @@ function normaliseResource(item: any): Resource {
     uploaderId: item.uploader_id || item.uploaderId || '',
     uploaderRole: item.uploader_role || item.uploaderRole || 'user',
     isApproved: Boolean(item.is_approved),
+    replacesId: item.replaces_id ?? null,
     thumbnailUrl: item.thumbnail_url ?? null,
     extraCourses: item.extra_courses, // stays undefined if not sent, so an admin edit cannot wipe them
     ratings,

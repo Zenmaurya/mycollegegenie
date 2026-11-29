@@ -149,6 +149,7 @@ export function mapNote(raw: any): Resource {
     isHidden: Boolean(raw.is_hidden),
     stream: raw.stream ?? null,
     extraCourses: raw.extra_courses ?? [],
+    replacesId: raw.replaces_id ?? null,
   };
 }
 
