@@ -182,11 +182,19 @@ export function EventPage() {
         <p className="text-[13px] font-semibold text-ink-muted">Organiser</p>
         <div className="flex items-center gap-3">
           <Avatar src={e.community.logo_url} name={e.community.name} />
+          {e.source_url ? (
+            // outside-MCG event: the organiser has no MCG page, so link to their official site instead
+            <div className="min-w-0 flex-1">
+              <a href={e.source_url} target="_blank" rel="noopener noreferrer nofollow" className="block truncate text-[15px] font-semibold text-ink hover:underline">{e.community.name} ↗</a>
+              <p className="text-[13px] text-ink-muted">Added by a student · Checked by MCG</p>
+            </div>
+          ) : (<>
           <div className="min-w-0 flex-1">
             <Link to={`/c/${e.community.slug}`} className="block truncate text-[15px] font-semibold text-ink hover:underline">{e.community.name}</Link>
             <p className="text-[13px] text-ink-muted">{[e.community.college_short, e.community.status === 'official' ? 'Official' : null].filter(Boolean).join(' · ')}</p>
           </div>
           {jb && jb.action && jb.action !== 'leave' && <Button variant="secondary" onClick={() => void joinOrganiser()}>{jb.label}</Button>}
+          </>)}
         </div>
       </div>
 

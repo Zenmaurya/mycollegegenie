@@ -8,7 +8,11 @@ export type EventInput = {
   team_size_min?: number | null; team_size_max?: number | null; entry_fee?: number; prize?: string | null; register_url?: string | null;
   venue?: string | null; eligibility_note?: string | null; contact?: string | null; rounds?: string | null; rules?: string | null; poster_url?: string | null;
   description?: string | null; schedule?: ScheduleRow[] | null; faqs?: FaqRow[] | null;
+  /** Outside-MCG events only: who really runs it and where reviewers can check. */
+  organiser_name?: string; source_url?: string;
 };
+/** The MCG page that outside events (other colleges' fests, trade fairs) are filed under. */
+export const EXTERNAL_SLUG = 'around-delhi';
 export type EventStatus = 'live' | 'pending' | 'rejected';
 export type MyEvent = EventCard & { status: EventStatus; reject_reason: string | null };
 export type PendingEvent = MyEvent & { orphan: boolean; submitter: string | null };

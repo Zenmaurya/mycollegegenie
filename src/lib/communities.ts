@@ -1,8 +1,8 @@
 // Types and pure rules for society pages and events. Mirrors backend/src/utils/communities.js.
 export const CATEGORIES = ['Finance & Economics', 'Entrepreneurship', 'Debating', 'Dramatics', 'Music', 'Dance', 'Quiz', 'Literary', 'Fine arts', 'Photography & Film', 'Tech & Coding', 'Social service', 'Sports', 'Placement cell', 'Other'] as const;
-export const EVENT_TYPES = ['Competition', 'Quiz', 'Workshop', 'Fest', 'Recruitment', 'Talk', 'Other'] as const;
+export const EVENT_TYPES = ['Competition', 'Quiz', 'Workshop', 'Fest', 'Expo', 'Cultural', 'Recruitment', 'Talk', 'Other'] as const;
 export const EVENT_MODES = ['Online', 'Offline', 'Hybrid'] as const;
-export const ELIGIBILITY = ['Open to all DU', 'Own college only', 'Specific'] as const;
+export const ELIGIBILITY = ['Open to everyone', 'Open to all DU', 'Own college only', 'Specific'] as const;
 export const REPORT_REASONS = ['Spam', 'Scam / fake', 'Fake society page', 'Harassment', 'Inappropriate', 'Other'] as const;
 
 export type PageRole = 'admin' | 'core' | 'member';
@@ -32,6 +32,8 @@ export interface EventCard {
   mode: (typeof EVENT_MODES)[number]; venue: string | null; eligibility: (typeof ELIGIBILITY)[number]; eligibility_note: string | null;
   team_size_min: number | null; team_size_max: number | null; entry_fee: number; prize: string | null; rounds: string | null; rules: string | null;
   contact: string | null; poster_url: string | null; register_url: string | null;
+  /** Outside-MCG events: the organiser's official site. */
+  source_url?: string | null;
   community: { slug: string; name: string; logo_url: string | null; status: CommunityStatus; college_short: string | null };
   interested: boolean; interested_count: number; my_status: InterestStatus | null; going_count: number;
 }
@@ -64,7 +66,7 @@ export function eventBadges(e: EventCard, now: Date): string[] {
   const out: string[] = [];
   if (e.entry_fee === 0) out.push('Free');
   if (closingSoon(e, now)) out.push('Closing soon');
-  if (e.eligibility === 'Open to all DU') out.push('Open to all DU');
+  if (e.eligibility === 'Open to everyone' || e.eligibility === 'Open to all DU') out.push(e.eligibility);
   if (e.mode === 'Online') out.push('Online');
   return out;
 }
