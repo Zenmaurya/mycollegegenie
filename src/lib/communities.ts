@@ -2,7 +2,7 @@
 export const CATEGORIES = ['Finance & Economics', 'Entrepreneurship', 'Debating', 'Dramatics', 'Music', 'Dance', 'Quiz', 'Literary', 'Fine arts', 'Photography & Film', 'Tech & Coding', 'Social service', 'Sports', 'Placement cell', 'Other'] as const;
 export const EVENT_TYPES = ['Competition', 'Quiz', 'Workshop', 'Fest', 'Expo', 'Cultural', 'Recruitment', 'Talk', 'Other'] as const;
 export const EVENT_MODES = ['Online', 'Offline', 'Hybrid'] as const;
-export const ELIGIBILITY = ['Open to all DU', 'Own college only', 'Specific'] as const;
+export const ELIGIBILITY = ['Open to everyone', 'Open to all DU', 'Own college only', 'Specific'] as const;
 export const REPORT_REASONS = ['Spam', 'Scam / fake', 'Fake society page', 'Harassment', 'Inappropriate', 'Other'] as const;
 
 export type PageRole = 'admin' | 'core' | 'member';
@@ -66,7 +66,7 @@ export function eventBadges(e: EventCard, now: Date): string[] {
   const out: string[] = [];
   if (e.entry_fee === 0) out.push('Free');
   if (closingSoon(e, now)) out.push('Closing soon');
-  if (e.eligibility === 'Open to all DU') out.push('Open to all DU');
+  if (e.eligibility === 'Open to everyone' || e.eligibility === 'Open to all DU') out.push(e.eligibility);
   if (e.mode === 'Online') out.push('Online');
   return out;
 }
