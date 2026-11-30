@@ -394,7 +394,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         </h2>
         <p className="text-sm text-gray-500 font-medium">
           {mode === 'login'
-            ? 'Login to continue your learning journey'
+            ? 'Log in to your account'
             : signupStep === 1
               ? 'Step 1 of 2 — Set your login credentials'
               : 'Step 2 of 2 — Tell us a bit about yourself'}

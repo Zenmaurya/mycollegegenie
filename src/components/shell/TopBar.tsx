@@ -1,7 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { searchPath } from '../../lib/search';
-import { Bell, Inbox, Plus, Search } from 'lucide-react';
+import { Bell, Inbox, Moon, Plus, Search, Sun } from 'lucide-react';
+
+const ThemeToggle: React.FC = () => {
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const toggle = () => {
+    const next = !dark;
+    document.documentElement.classList.toggle('dark', next);
+    try { localStorage.setItem('mcg-theme', next ? 'dark' : 'light'); } catch { /* private mode: theme just won't persist */ }
+    setDark(next);
+  };
+  return (
+    <button type="button" onClick={toggle} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} aria-pressed={dark}
+      className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">
+      {dark ? <Sun className="h-5 w-5" aria-hidden /> : <Moon className="h-5 w-5" aria-hidden />}
+    </button>
+  );
+};
 import { useAuth } from '../../context/AuthContext';
 import { useComposer } from './AppShell';
 import { Avatar } from '../ui/Avatar';
@@ -76,6 +92,7 @@ export function TopBar() {
           <Link to="/inbox" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand" aria-label="Notifications">
             <Bell className="h-5 w-5" aria-hidden />
           </Link>
+          <ThemeToggle />
 
           {!user && (
             <Link to="/login" className="ml-1 hidden min-h-11 items-center rounded-full bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:inline-flex">Login</Link>

@@ -147,7 +147,7 @@ export const BLOG_POSTS: BlogPost[] = [
         sectionId: 'proof-of-work',
         heading: '4. Building "Proof-of-Work" Projects',
         paragraphs: [
-          'Every candidate has a Netflix Clone, a Weather App, or an Instagram Clone on their GitHub. These projects do not demonstrate problem-solving—they demonstrate your ability to follow a YouTube tutorial.',
+          'Every candidate has a Netflix Clone, a Weather App, or an Instagram Clone on their GitHub. These projects do not demonstrate problem-solving. They show your ability to follow a YouTube tutorial.',
           'Instead, build a solution for an actual problem you or your college peers experience. For example: A real-time peer lecture notes exchange platform, an automated script that monitors university exam notices, or an AI query engine for college course syllabi.',
           'Always deploy your project on a free tier host (Vercel, Railway, Supabase) and include a live working demo link right beneath the GitHub repository link.',
         ],
@@ -221,7 +221,7 @@ export const BLOG_POSTS: BlogPost[] = [
         heading: '1. The Mindset of University Paper Evaluators',
         paragraphs: [
           'To score high in university examinations, you must first understand the person grading your paper. Professors grade hundreds of 30-page answer sheets in a few short days. They are tired, time-constrained, and scanning for clear signals of competence.',
-          'If your answer sheet is an unbroken wall of 500-word paragraphs, the examiner will quickly skim it and award an average grade (typically 5 out of 10). But if your answer begins with a clear definition, followed by an annotated block diagram, numbered key points, and a real-world example, you make the examiner\'s job effortless—and your marks reflect it.',
+          'If your answer sheet is an unbroken wall of 500-word paragraphs, the examiner will quickly skim it and award an average grade (typically 5 out of 10). But if your answer begins with a clear definition, followed by an annotated block diagram, numbered key points, and a real-world example, you make the examiner\'s job easy, and your marks show it.',
         ],
       },
       {
@@ -279,7 +279,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     id: 'post-3',
     slug: 'ultimate-pg-hostel-survival-guide',
-    title: 'The Ultimate Student PG & Hostel Guide: Hidden Costs, Contracts & Food Hacks',
+    title: 'Student PG & Hostel Guide: Hidden Costs, Contracts & Food',
     subtitle: 'How to avoid losing your security deposit, negotiate rent with landlords, and manage monthly living expenses under ₹6,500 without eating instant noodles every night.',
     excerpt: 'Moving out for college is thrilling until you face non-refundable security deposits, damp rooms, and tasteless mess food. Here is the realistic guide to thriving in student accommodation.',
     category: 'Campus & PG Life',
@@ -360,7 +360,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
     ],
     seo: {
-      title: 'Ultimate Student PG & Hostel Survival Guide | MyCollegeGenie',
+      title: 'Student PG & Hostel Guide | MyCollegeGenie',
       description: 'Everything students need to know about PG hunting, rental contracts, security deposits, monthly budgeting under ₹6,500, and hostel food hacks.',
       keywords: ['student pg guide', 'hostel survival tips', 'college student budget', 'pg inspection checklist', 'security deposit refund landlord'],
     },
@@ -391,7 +391,7 @@ export const BLOG_POSTS: BlogPost[] = [
     keyTakeaways: [
       'Full-Stack Web Development still accounts for over 70% of junior entry-level tech openings in startups and service firms.',
       'Pure AI/ML research roles overwhelmingly require Master\'s/PhD degrees or published research papers in top-tier conferences (NeurIPS, CVPR).',
-      'The sweet spot in 2026 is the "AI Application Engineer"—a full-stack developer capable of deploying, fine-tuning, and integrating AI agents.',
+      'The sweet spot in 2026 is the "AI Application Engineer": a full-stack developer capable of deploying, fine-tuning, and integrating AI agents.',
       'First-year students should master foundational software engineering principles before specializing in any niche.',
     ],
     tableOfContents: [
@@ -406,7 +406,7 @@ export const BLOG_POSTS: BlogPost[] = [
         sectionId: 'job-market-reality',
         heading: '1. The 2026 Tech Hiring Reality',
         paragraphs: [
-          'Scroll through LinkedIn or Twitter, and you might believe every company is exclusively hiring machine learning researchers. However, looking at actual Indian startup hiring figures reveals a very different landscape.',
+          'Scroll through LinkedIn or Twitter, and you might believe every company is exclusively hiring machine learning researchers. However, looking at actual Indian startup hiring figures tells a different story.',
           'Startups need people who can build user authentication, payment gateway integrations, responsive mobile-friendly dashboards, and high-throughput databases. Unless a startup is an AI foundation model company, their primary hiring need is software engineers who can turn product requirements into shippable features.',
         ],
       },
@@ -435,7 +435,7 @@ export const BLOG_POSTS: BlogPost[] = [
         sectionId: 'the-hybrid-engineer',
         heading: '4. The Hybrid "AI Engineer" Sweet Spot',
         paragraphs: [
-          'The highest-leverage developer in 2026 is neither a pure frontend coder nor a pure mathematician—they are an AI Systems Engineer.',
+          'The highest-leverage developer in 2026 is neither a pure frontend coder nor a pure mathematician. They are an AI Systems Engineer.',
           'This is an engineer who understands full-stack web architecture (React, REST/GraphQL, PostgreSQL) and knows how to incorporate embeddings, vector search (pgvector, Pinecone), local small models, and structured tool-calling agents into real products.',
         ],
       },
@@ -458,7 +458,7 @@ export const BLOG_POSTS: BlogPost[] = [
     slug: 'how-to-win-college-hackathons-first-attempt',
     title: 'How Our Team Won First Prize at a National Hackathon on Our First Attempt',
     subtitle: 'Why the cleanest code doesn\'t win hackathons, and how team role synergy, rapid prototyping, and a 3-minute pitch bag the ₹1 Lakh grand prize.',
-    excerpt: 'Hackathons aren\'t coding marathons—they are product validation tournaments. Learn the battle-tested framework our team used to win top honors against 300+ universities.',
+    excerpt: 'Hackathons aren\'t coding marathons. They are product pitches. Here is the framework our team used to win top honors against 300+ universities.',
     category: 'Hackathons',
     categoryColor: 'bg-rose-50 text-rose-700 border-rose-200/60 dark:bg-rose-950/40 dark:text-rose-300',
     coverImage: 'https://images.unsplash.com/photo-1515187029135-18ee286d815b?auto=format&fit=crop&w=1200&q=80',
@@ -519,7 +519,7 @@ export const BLOG_POSTS: BlogPost[] = [
         heading: '4. The 3-Minute Slide Deck Architecture',
         paragraphs: [
           'You have exactly 180 seconds to persuade industry judges. Structure your 6 slides like this:',
-          '1. The Real Pain Point: Quantified in rupees or human hours lost\n2. Our Solution: One crystal-clear sentence\n3. Live Interactive Demo: 90 seconds of seamless walkthrough\n4. Technical Architecture: Clean diagram showing data flow\n5. Business Viability & Scalability: How it monetizes or saves government costs\n6. The Team & Future Milestones',
+          '1. The Real Pain Point: Quantified in rupees or human hours lost\n2. Our Solution: One crystal-clear sentence\n3. Live Interactive Demo: 90 seconds, no dead air\n4. Technical Architecture: Clean diagram showing data flow\n5. Business Viability & Scalability: How it monetizes or saves government costs\n6. The Team & Future Milestones',
         ],
         callout: {
           type: 'tip',
@@ -612,7 +612,7 @@ export const BLOG_POSTS: BlogPost[] = [
         sectionId: 'follow-up-cadence',
         heading: '4. The Respectful 48-Hour Follow-Up Cadence',
         paragraphs: [
-          'Decision makers are constantly swamped with meetings and Slack notifications. Not replying to your first email does not mean they rejected you—it usually means they read it on their phone while walking and forgot to reply.',
+          'Decision makers are constantly swamped with meetings and Slack notifications. Not replying to your first email does not mean they rejected you. It usually means they read it on their phone while walking and forgot to reply.',
           'Send a gentle follow-up 4 business days later in the same email thread: "Hi [Name], following up quickly on this in case it slipped through your inbox. Have a great week!"',
         ],
       },
