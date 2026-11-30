@@ -7,7 +7,9 @@
  * 2. Create account at https://posthog.com → get API key → add to .env as VITE_POSTHOG_KEY
  */
 import * as Sentry from '@sentry/react';
-import posthog from 'posthog-js';
+// posthog (~190 KB) loads after first paint instead of in the main bundle
+let ph: Promise<typeof import('posthog-js').default> | null = null;
+const loadPostHog = () => (ph ??= import('posthog-js').then((m) => m.default));
 
 const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN;
 const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY;
@@ -40,7 +42,7 @@ export function initPostHog() {
     console.warn('⚠️ VITE_POSTHOG_KEY not set. Analytics disabled.');
     return;
   }
-  posthog.init(POSTHOG_KEY, {
+  void loadPostHog().then((posthog) => posthog.init(POSTHOG_KEY, {
     api_host: 'https://app.posthog.com',
     // Don't track in development by default, but let's enable it for testing right now
     loaded: (ph) => {
@@ -49,7 +51,7 @@ export function initPostHog() {
     autocapture: true,
     capture_pageview: true,
     persistence: 'localStorage',
-  });
+  }));
 
 }
 
@@ -60,19 +62,19 @@ export function identifyUser(userId: string, email: string, properties?: Record<
 
   // PostHog: identify user for analytics funnels
   if (POSTHOG_KEY) {
-    posthog.identify(userId, { email, ...properties });
+    void loadPostHog().then((posthog) => posthog.identify(userId, { email, ...properties }));
   }
 }
 
 // ── Reset on logout ─────────────────────────────────────────
 export function resetMonitoring() {
   Sentry.setUser(null);
-  if (POSTHOG_KEY) posthog.reset();
+  if (POSTHOG_KEY) void loadPostHog().then((posthog) => posthog.reset());
 }
 
 // ── Track custom events ─────────────────────────────────────
 export function trackEvent(event: string, properties?: Record<string, any>) {
   if (POSTHOG_KEY && IS_PROD) {
-    posthog.capture(event, properties);
+    void loadPostHog().then((posthog) => posthog.capture(event, properties));
   }
 }

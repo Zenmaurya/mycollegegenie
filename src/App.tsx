@@ -78,7 +78,7 @@ const ManageCommunityPage = lazy(() => import('./pages/communities/ManageCommuni
 const FeedPage = lazy(() => import('./pages/FeedPage').then(m => ({ default: m.FeedPage })));
 
 // ── Components ────────────────────────────────────────────────────
-import { PageTransition } from './components/PageTransition';
+import { RouteTransition } from './components/RouteTransition';
 import { AppShell } from './components/shell/AppShell';
 import { RightRail } from './components/shell/RightRail';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
@@ -86,7 +86,7 @@ const EventsBrowsePage = lazy(() => import('./pages/events/EventsBrowsePage').th
 const EventPage = lazy(() => import('./pages/events/EventPage').then(m => ({ default: m.EventPage })));
 const SubmitEventPage = lazy(() => import('./pages/events/SubmitEventPage').then(m => ({ default: m.SubmitEventPage })));
 import { competitionsRedirect } from './lib/events';
-import { EventRequestModal } from './components/EventRequestModal';
+const EventRequestModal = lazy(() => import('./components/EventRequestModal').then(m => ({ default: m.EventRequestModal })));
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 // ── Constants & Types ─────────────────────────────────────────────
@@ -317,7 +317,7 @@ function AppContent() {
       {/* Navigation */}
       {/* App shell: top bar, left nav, right rail (home only), mobile tab bar, composer */}
       <AppShell rightRail={location.pathname === '/' ? <RightRail news={newsItems} /> : undefined}>
-        <PageTransition>
+        <RouteTransition>
           <Suspense fallback={PageFallback}>
             <Routes location={location}>
               <Route path="/" element={<FeedPage news={newsItems} />} />
@@ -419,13 +419,14 @@ function AppContent() {
               } />
             </Routes>
           </Suspense>
-        </PageTransition>
+        </RouteTransition>
       </AppShell>
 
-      <EventRequestModal
-        isOpen={isEventRequestModalOpen}
-        onClose={() => setIsEventRequestModalOpen(false)}
-      />
+      {isEventRequestModalOpen && (
+        <Suspense fallback={null}>
+          <EventRequestModal isOpen onClose={() => setIsEventRequestModalOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }
