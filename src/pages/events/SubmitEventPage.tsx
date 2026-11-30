@@ -9,7 +9,7 @@ import { cleanRows, emptyEventForm, eventToForm, feePrizeState, toIsoWithOffset,
 import { eventHref, feeLabel, formatDateTime } from '../../lib/events';
 import { useDebounce } from '../../hooks/useDebounce';
 import { getCommunity, listCommunities } from '../../services/communityService';
-import { getEvent, listMyEvents, submitEvent, updateEvent, type EventDetail, type EventInput } from '../../services/eventService';
+import { EXTERNAL_SLUG, getEvent, listMyEvents, submitEvent, updateEvent, type EventDetail, type EventInput } from '../../services/eventService';
 import { Field, field, aria, pickImage, uploadImage } from '../../components/communities/CommunityFields';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/button';
@@ -53,6 +53,9 @@ function Wizard({ initial, presetSlug }: { initial?: EventDetail; presetSlug?: s
   const [step, setStep] = useState(first);
   const [slug, setSlug] = useState(presetSlug ?? '');
   const [search, setSearch] = useState('');
+  // Outside MCG: another university's fest, a trade fair… filed under one MCG page and reviewed by staff
+  const [outside, setOutside] = useState(false);
+  const [org, setOrg] = useState({ name: '', url: '' });
   const [f, setF] = useState<EventFormValues>(() => (initial ? eventToForm(initial) : emptyEventForm()));
   const [description, setDescription] = useState(initial?.description ?? '');
   const [schedule, setSchedule] = useState<ScheduleRow[]>(initial?.schedule ?? []);
@@ -77,7 +80,7 @@ function Wizard({ initial, presetSlug }: { initial?: EventDetail; presetSlug?: s
     enabled: step === 0,
   });
   const d = page.data;
-  const isMember = !!d && (appUser?.role === 'admin' || (d.viewer.status === 'active' && !!d.viewer.role));
+  const isMember = !!d && (outside || appUser?.role === 'admin' || (d.viewer.status === 'active' && !!d.viewer.role));
   const isMod = !!d && (appUser?.role === 'admin' || (d.viewer.status === 'active' && (d.viewer.role === 'admin' || d.viewer.role === 'core')));
   const isOfficial = initial ? initial.community.status === 'official' || (!!d && d.kind === 'mcg') : !!d && isOfficialPage(d);
 
@@ -131,7 +134,7 @@ function Wizard({ initial, presetSlug }: { initial?: EventDetail; presetSlug?: s
         await updateEvent(initial.id, body);
         toast.success('Event saved');
       } else {
-        const r = await submitEvent(slug, body);
+        const r = await submitEvent(slug, outside ? { ...body, organiser_name: org.name.trim(), source_url: org.url.trim() } : body);
         eventId = r.id;
         toast.success(r.status === 'live' ? 'Your event is live' : 'Sent for approval. We will notify you.');
       }
@@ -146,7 +149,17 @@ function Wizard({ initial, presetSlug }: { initial?: EventDetail; presetSlug?: s
   const next = (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    if (step === 0) { if (isMember) go(1); return; }
+    if (step === 0) {
+      if (outside) {
+        const out: Partial<Record<string, string>> = {};
+        if (org.name.trim().length < 3) out.org_name = 'Add the organiser, e.g. "IIT Delhi – Rendezvous"';
+        if (!/^https:\/\/\S+\.\S+/.test(org.url.trim())) out.org_url = 'Add the official link, starting with https://';
+        setErrors(out);
+        if (Object.keys(out).length) return;
+      }
+      if (isMember) go(1);
+      return;
+    }
     const found = stepErrors(step);
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -161,7 +174,7 @@ function Wizard({ initial, presetSlug }: { initial?: EventDetail; presetSlug?: s
     </label>
   );
   const preview: [string, string][] = ([
-    ['Organiser', d?.name ?? initial?.community.name ?? ''], ['Title', f.title], ['Type', f.type], ['Mode', f.mode], ['Venue', f.venue],
+    ['Organiser', outside ? org.name : d?.name ?? initial?.community.name ?? ''], ['Official link', outside ? org.url : ''], ['Title', f.title], ['Type', f.type], ['Mode', f.mode], ['Venue', f.venue],
     ['Starts', f.starts_at && `${formatDateTime(toIsoWithOffset(f.starts_at))} IST`], ['Ends', f.ends_at && `${formatDateTime(toIsoWithOffset(f.ends_at))} IST`],
     ['Registration closes', f.register_by && `${formatDateTime(toIsoWithOffset(f.register_by))} IST`],
     ['Who can take part', f.eligibility === 'Specific' ? f.eligibility_note : f.eligibility], ['Entry fee', feeLabel(Number(f.entry_fee) || 0)], ['Prize', f.prize],
@@ -180,9 +193,30 @@ function Wizard({ initial, presetSlug }: { initial?: EventDetail; presetSlug?: s
         <h2 ref={heading} tabIndex={-1} className="text-[17px] font-bold text-ink">{`Step ${step - first + 1} of ${STEPS.length - first}: ${STEPS[step]}`}</h2>
         {slug && page.isError && <p role="alert" className="text-[15px] text-danger">Couldn't load the organiser page. <button type="button" onClick={() => void page.refetch()} className="min-h-11 font-semibold underline">Retry</button></p>}
 
-        {step > 0 && !initial && d && !isMember && <p role="alert" className="text-[15px] text-danger">You're not a member of {d.name}. <Link to={`/c/${d.slug}`} className="font-semibold underline">Join the page</Link> before you submit.</p>}
+        {step > 0 && !initial && d && !isMember && !outside && <p role="alert" className="text-[15px] text-danger">You're not a member of {d.name}. <Link to={`/c/${d.slug}`} className="font-semibold underline">Join the page</Link> before you submit.</p>}
         {step === 0 && (
           <>
+            <div role="radiogroup" aria-label="Who is organising it?" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {([[false, 'A society on MCG', 'Your college society or club'], [true, 'Outside MCG', 'Another college fest, trade fair, expo, concert…']] as const).map(([val, title, sub]) => (
+                <button key={title} type="button" role="radio" aria-checked={outside === val}
+                  onClick={() => { setOutside(val); setErrors({}); setSlug(val ? EXTERNAL_SLUG : ''); }}
+                  className={`min-h-11 rounded-sm border bg-surface px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-brand ${outside === val ? 'border-2 border-ink' : 'border-line'}`}>
+                  <span className="block text-[15px] font-semibold text-ink">{title}</span>
+                  <span className="block text-[13px] text-ink-muted">{sub}</span>
+                </button>
+              ))}
+            </div>
+            {outside ? (
+              <>
+                <p className="text-[15px] text-ink-muted">Anyone can add an event that students can attend. The MCG team checks it against the official link before it goes live.</p>
+                <Field id="org_name" label="Organiser" error={err('org_name')}>
+                  <input id="org_name" className={field} value={org.name} maxLength={120} placeholder="e.g. IIT Delhi – Rendezvous, ITPO – Trade Fair" onChange={(e) => setOrg((o) => ({ ...o, name: e.target.value }))} {...a('org_name')} />
+                </Field>
+                <Field id="org_url" label="Official link (website or Instagram)" error={err('org_url')}>
+                  <input id="org_url" type="url" inputMode="url" className={field} value={org.url} maxLength={500} placeholder="https://" onChange={(e) => setOrg((o) => ({ ...o, url: e.target.value }))} {...a('org_url')} />
+                </Field>
+              </>
+            ) : (<>
             <p className="text-[15px] text-ink-muted">Pick a society you are a member of. Its moderators publish straight away; other submissions are reviewed first.</p>
             <Field id="organiser-search" label="Search societies">
               <input id="organiser-search" type="search" className={field} value={search} maxLength={80} onChange={(e) => setSearch(e.target.value)} placeholder="Society name" />
@@ -205,6 +239,7 @@ function Wizard({ initial, presetSlug }: { initial?: EventDetail; presetSlug?: s
               {d && isMember && <p className="text-[15px] text-ink">{isMod ? `Your event for ${d.name} will be published right away.` : `${d.name}'s moderators will review your event first.`}</p>}
             </div>
             <p className="text-[13px] text-ink-muted">Can't find your society? <Link to="/c/new" className="font-semibold underline">Create its page</Link>.</p>
+            </>)}
           </>
         )}
 
