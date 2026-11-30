@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { motion, useAnimation } from 'motion/react';
-import { GraduationCap, FileText, PlayCircle, Search, Newspaper, ChevronRight, ChevronDown, Users, Globe, Award, MessageSquare, ArrowRight, Sparkles, Building, Calendar, Zap } from 'lucide-react';
+import { GraduationCap, FileText, PlayCircle, Search, Newspaper, ChevronRight, ChevronDown, Users, Globe, Award, MessageSquare, ArrowRight, Building, Calendar, Zap } from 'lucide-react';
 import { Resource, NewsItem } from '../types';
 import { useNavigate, Link } from 'react-router-dom';
 import { ResourceCard } from '../components/ResourceCard';
@@ -204,17 +204,9 @@ export const HomePage: React.FC<HomePageProps> = ({
               <span className="block md:inline">Student Deserves</span>
             </span>
             <span className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 sm:gap-4 mt-0.5">
-              <span className="text-[2.6rem] sm:text-5xl md:text-6xl lg:text-[4rem] xl:text-[4.5rem] text-transparent bg-clip-text bg-gradient-to-r from-orange-500 via-rose-500 to-pink-600 leading-[1.1]">
+              <span className="text-[2.6rem] sm:text-5xl md:text-6xl lg:text-[4rem] xl:text-[4.5rem] text-[#4400FF] leading-[1.1]">
                 a Genie.
               </span>
-              <motion.span 
-                className="text-[#D8B4FE] font-normal text-4xl sm:text-5xl inline-block -rotate-12 select-none"
-                animate={{ rotate: [-12, 12, -12], scale: [1, 1.2, 1] }}
-                transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                aria-hidden="true"
-              >
-                ♡
-              </motion.span>
             </span>
           </h1>
         );
@@ -230,58 +222,25 @@ export const HomePage: React.FC<HomePageProps> = ({
     return (
       <div className="overflow-x-hidden">
         <Helmet>
-          <title>MyCollegeGenie — India's Biggest Student Platform & Ecosystem</title>
-          <meta name="description" content="Every College Student Deserves a Genie. From PYQs and notes to PGs, communities, campus exchange, and career opportunities. Join India's biggest student ecosystem." />
+          <title>MyCollegeGenie: Notes, PYQs, PGs and Communities for College Students</title>
+          <meta name="description" content="Every College Student Deserves a Genie. From PYQs and notes to PGs, communities, campus exchange, and career opportunities, built by students." />
           <meta name="keywords" content="my college genie, college student ecosystem, DU notes, previous year question papers, find PG near college, campus events, university portal, notes se naukri takk" />
           <link rel="canonical" href="https://mycollegegenie.in/" />
           
           <meta property="og:type" content="website" />
           <meta property="og:url" content="https://mycollegegenie.in/" />
-          <meta property="og:title" content="MyCollegeGenie — India's Biggest Student Platform & Ecosystem" />
+          <meta property="og:title" content="MyCollegeGenie: Notes, PYQs, PGs and Communities for College Students" />
           <meta property="og:description" content="Every College Student Deserves a Genie. From PYQs and notes to PGs, communities, campus exchange, and career opportunities." />
           <meta property="og:image" content="https://mycollegegenie.in/og-image.png" />
           
           <meta name="twitter:card" content="summary_large_image" />
-          <meta name="twitter:title" content="MyCollegeGenie — India's Biggest Student Platform & Ecosystem" />
+          <meta name="twitter:title" content="MyCollegeGenie: Notes, PYQs, PGs and Communities for College Students" />
           <meta name="twitter:description" content="Every College Student Deserves a Genie. From PYQs and notes to PGs, communities, campus exchange, and career opportunities." />
           <meta name="twitter:image" content="https://mycollegegenie.in/og-image.png" />
         </Helmet>
         {/* Hero Section */}
         <main className="relative flex flex-col pt-5 sm:pt-12 lg:pt-16 pb-12 sm:pb-24 lg:pb-32 px-4 sm:px-6 lg:px-8 bg-transparent overflow-hidden">
-          {/* Animated Background Elements */}
-          <div className="absolute inset-0 z-0 opacity-[0.05] pointer-events-none">
-            <motion.div 
-              animate={{ 
-                y: [0, -20, 0],
-                rotate: [0, 5, 0]
-              }}
-              transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute top-20 right-[10%] text-indigo-600 hidden sm:block"
-            >
-              <Sparkles className="w-64 h-64" />
-            </motion.div>
-            <motion.div 
-              animate={{ 
-                y: [0, 20, 0],
-                rotate: [0, -5, 0]
-              }}
-              transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute bottom-20 left-[5%] text-pink-600 hidden sm:block"
-            >
-              <FileText className="w-48 h-48" />
-            </motion.div>
-            <motion.div 
-              animate={{ 
-                scale: [1, 1.1, 1],
-                opacity: [0.05, 0.08, 0.05]
-              }}
-              transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-orange-600 hidden sm:block"
-            >
-              <PlayCircle className="w-[800px] h-[800px]" />
-            </motion.div>
-          </div>
-  
+
           <div className="max-w-7xl mx-auto w-full relative z-10 grid lg:grid-cols-12 gap-8 xl:gap-4 items-center">
             <div className="max-w-xl lg:max-w-none lg:col-span-5 text-center lg:text-left mx-auto lg:mx-0">
               <motion.div 
@@ -302,10 +261,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 transition={{ duration: 0.6, delay: 0.8 }}
                 className="text-base sm:text-lg lg:text-lg text-gray-600 w-full mb-5 leading-relaxed font-medium px-2 sm:px-0 text-center lg:text-left lg:pr-8 xl:pr-16"
               >
-                {siteSettings?.hero_subtext || "From PYQs and notes to PGs, communities, campus exchange, and career opportunities. My College Genie is your all-in-one companion for every chapter of college life. We started with DU. Now we're building India's biggest student ecosystem — connecting every student, every college, every city under one platform."}
-                <span className="block mt-1.5 font-semibold tracking-tight text-gray-900 text-center lg:text-left">
-                  One platform. Million students. Endless possibilities.
-                </span>
+                {siteSettings?.hero_subtext || "PYQs, notes, PGs, communities, a campus marketplace and job listings, in one place. We started with DU and are adding more colleges as students join."}
               </motion.p>
               
               <motion.div
@@ -356,9 +312,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                 className="mt-6 sm:mt-8 p-3 sm:p-4 bg-white/70 backdrop-blur-md border border-purple-100/90 rounded-2xl shadow-xl shadow-purple-900/5 text-left max-w-xl mx-auto lg:mx-0"
               >
                 <div className="flex items-center gap-2 mb-2 px-1">
-                  <Sparkles className="w-3.5 h-3.5 text-purple-600" />
                   <span className="text-[11px] font-black uppercase tracking-wider text-purple-700">
-                    Quick Access — Jump directly to your notes
+                    Find notes by course and semester
                   </span>
                 </div>
                 <div className="grid grid-cols-12 gap-2.5">
@@ -407,7 +362,6 @@ export const HomePage: React.FC<HomePageProps> = ({
             className="relative hidden lg:flex items-center justify-center h-[500px] xl:h-[650px] w-full mt-0 lg:col-span-7"
           >
             {/* Background Blob */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[450px] xl:w-[600px] h-[450px] xl:h-[600px] bg-purple-100 rounded-full blur-[80px] -z-10" />
             
             {/* Central Image */}
             <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
@@ -527,7 +481,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="text-2xl sm:text-4xl font-black text-gray-900 tracking-tight leading-tight"
             >
               Don&apos;t Miss What&apos;s{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 via-rose-500 to-pink-600 italic">
+              <span className="text-[#4400FF]">
                 Happening
               </span>
             </motion.h2>
@@ -748,7 +702,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               <span className="text-purple-300">Student Community</span>
             </h2>
             <p className="text-sm sm:text-base text-purple-100/80 mb-5 sm:mb-8 font-medium leading-relaxed max-w-md mx-auto lg:mx-0 px-1 sm:px-0">
-              Connect with fellow students, ask questions about courses, discuss exam strategies, and share your academic journey.
+              Connect with fellow students, ask questions about courses, and compare exam prep.
             </p>
             <Link 
               to="/"

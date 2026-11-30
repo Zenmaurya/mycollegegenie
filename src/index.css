@@ -11,10 +11,10 @@
   --color-highlight: #22B8E8;
   --color-brand-highlight: #22B8E8;
   --color-surface: #FFFFFF;
-  --color-canvas: #F7F7F7;
-  --color-ink: #222222;
-  --color-ink-muted: #6A6A6A;
-  --color-line: #EBEBEB;
+  --color-canvas: #EEF0F3;
+  --color-ink: #1A1A1B;
+  --color-ink-muted: #5F6368;
+  --color-line: #E3E5E8;
   --color-success: #0F9D58;
   --color-warning: #F59E0B;
   --color-danger: #D93025;
@@ -22,7 +22,7 @@
   --radius-card: 12px;
   --radius-lg: 16px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.08);
+  --shadow-card: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 3px rgb(0 0 0 / 0.08);
   --shadow-float: 0 2px 8px rgb(0 0 0 / 0.12);
   --shadow-modal: 0 8px 28px rgb(0 0 0 / 0.28);
 }
@@ -74,7 +74,7 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   color: var(--ink);
-  background: var(--surface-muted);
+  background: var(--color-canvas);
   overscroll-behavior-y: none;
   line-height: 1.5;
 }
@@ -313,13 +313,6 @@ a, button {
 .animate-slide-right { animation: slide-in-right 0.6s var(--ease-out-expo) forwards; }
 .animate-scale-in { animation: scale-in 0.5s var(--ease-spring) forwards; }
 
-/* ── Gradient Text ─────────────────────────────────────────────── */
-.gradient-text {
-  background: linear-gradient(135deg, #4400FF 0%, #8B5CF6 50%, #EC4899 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
 
 /* ── Focus Rings ────────────────────────────────────────────────── */
 :focus-visible {
@@ -390,7 +383,7 @@ img {
 
 .skeleton {
   animation: skeleton-pulse 1.5s ease-in-out infinite;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, var(--color-gray-100) 25%, var(--color-gray-200) 50%, var(--color-gray-100) 75%);
   background-size: 200% 100%;
 }
 
@@ -531,3 +524,53 @@ img {
 @keyframes route-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .route-fade { animation: route-fade 180ms cubic-bezier(0.19, 1, 0.22, 1); }
 @media (prefers-reduced-motion: reduce) { .route-fade { animation: none; } }
+
+/* ── Dark mode ────────────────────────────────────────────────
+   Swaps Tailwind's palette variables under html.dark, so existing classes
+   (bg-surface, text-gray-900, border-gray-200…) flip with no per-component edits. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html.dark {
+  color-scheme: dark;
+  --color-surface: #1A1A1B;
+  --color-canvas: #0E0F10;
+  --color-ink: #E8EAED;
+  --color-ink-muted: #9AA0A6;
+  --color-line: #2E3033;
+  --color-brand-soft: #3B1428;
+  --surface: #1A1A1B; --surface-muted: #0E0F10; --ink: #E8EAED; --ink-muted: #9AA0A6; --line: #2E3033;
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-float: 0 2px 10px rgb(0 0 0 / 0.6);
+  --shadow-modal: 0 8px 28px rgb(0 0 0 / 0.7);
+  /* neutral scales inverted: light backgrounds become dark, dark text becomes light */
+  --color-gray-50: #141516;  --color-gray-100: #202123; --color-gray-200: #2E3033;
+  --color-gray-300: #44474B; --color-gray-400: #6B7075; --color-gray-500: #8E9399;
+  --color-gray-600: #A8ADB3; --color-gray-700: #C4C8CC; --color-gray-800: #DADCE0;
+  --color-gray-900: #E8EAED; --color-gray-950: #F4F5F6;
+  --color-slate-50: var(--color-gray-50); --color-slate-100: var(--color-gray-100); --color-slate-200: var(--color-gray-200);
+  --color-slate-300: var(--color-gray-300); --color-slate-400: var(--color-gray-400); --color-slate-500: var(--color-gray-500);
+  --color-slate-600: var(--color-gray-600); --color-slate-700: var(--color-gray-700); --color-slate-800: var(--color-gray-800);
+  --color-slate-900: var(--color-gray-900);
+}
+/* Pastel chip/icon backgrounds → dim tints; deep text shades → readable light shades */
+html.dark { 
+  --color-pink-50: #2A1520; --color-pink-100: #3B1428; --color-pink-700: #F9A8D4; --color-pink-800: #FBCFE8;
+  --color-rose-50: #2A1518; --color-rose-100: #3B1620; --color-rose-700: #FDA4AF;
+  --color-purple-50: #21152E; --color-purple-100: #2E1A42; --color-purple-700: #D8B4FE; --color-purple-800: #E9D5FF;
+  --color-violet-50: #1E1830; --color-violet-100: #2A2045; --color-violet-700: #C4B5FD;
+  --color-indigo-50: #171A33; --color-indigo-100: #1F2448; --color-indigo-700: #A5B4FC; --color-indigo-800: #C7D2FE;
+  --color-blue-50: #121C2E; --color-blue-100: #162640; --color-blue-700: #93C5FD; --color-blue-800: #BFDBFE;
+  --color-green-50: #10221A; --color-green-100: #143023; --color-green-700: #86EFAC; --color-green-800: #BBF7D0;
+  --color-emerald-50: #0F221C; --color-emerald-100: #123026; --color-emerald-700: #6EE7B7;
+  --color-orange-50: #2A1A10; --color-orange-100: #3A2414; --color-orange-700: #FDBA74;
+  --color-amber-50: #2A2010; --color-amber-100: #3A2C12; --color-amber-700: #FCD34D; --color-amber-800: #FDE68A;
+  --color-yellow-50: #2A2610; --color-yellow-100: #3A3412; --color-yellow-800: #FDE68A;
+  --color-red-50: #2C1414; --color-red-100: #3D1818; --color-red-700: #FCA5A5; --color-red-800: #FECACA;
+}
+/* Hard-coded white surfaces follow the theme (unlayered, so it beats utilities) */
+html.dark .bg-white, html.dark .hover\:bg-white:hover { background-color: var(--color-surface); }
+html.dark .bg-white\/70, html.dark .bg-white\/80, html.dark .bg-white\/90, html.dark .bg-white\/95 { background-color: rgb(26 26 27 / 0.9); }
+html.dark .border-white { border-color: var(--color-surface); }
+/* On surfaces that turned light (bg-ink, bg-gray-900/800), keep "text-white" readable */
+html.dark :is(.bg-ink, .bg-gray-900, .bg-gray-800, .bg-slate-900) { --color-white: #0E0F10; }
+html.dark img:not([src$=".svg"]) { filter: brightness(0.92); }

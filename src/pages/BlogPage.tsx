@@ -151,7 +151,7 @@ export function BlogPage() {
   if (slug) {
     if (!activePost && isHydrating) {
       return (
-        <div className="min-h-[75vh] flex flex-col items-center justify-center p-6 text-center bg-[#FAFAFB]">
+        <div className="min-h-[75vh] flex flex-col items-center justify-center p-6 text-center bg-canvas">
           <div className="w-12 h-12 rounded-2xl bg-purple-100 animate-pulse flex items-center justify-center mb-4">
             <BookOpen className="w-6 h-6 text-purple-600" />
           </div>
@@ -162,7 +162,7 @@ export function BlogPage() {
 
     if (!activePost) {
       return (
-        <div className="min-h-[75vh] flex flex-col items-center justify-center p-6 text-center bg-[#FAFAFB]">
+        <div className="min-h-[75vh] flex flex-col items-center justify-center p-6 text-center bg-canvas">
           <Helmet>
             <title>Article Not Found | MyCollegeGenie Blog</title>
             <meta name="robots" content="noindex, follow" />
@@ -218,7 +218,7 @@ export function BlogPage() {
     };
 
     return (
-      <div className="min-h-screen bg-[#FAFAFB] text-gray-900 selection:bg-purple-100 selection:text-purple-900 pb-20">
+      <div className="min-h-screen bg-canvas text-gray-900 selection:bg-purple-100 selection:text-purple-900 pb-20">
         {/* Dynamic SEO Tags */}
         <Helmet>
           <title>{`${activePost.seo.title} | MyCollegeGenie`}</title>
@@ -498,7 +498,7 @@ export function BlogPage() {
           {/* Reader Feedback Strip */}
           <div className="mt-10 bg-white border border-gray-200/80 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left shadow-sm">
             <div>
-              <h4 className="font-bold text-gray-900 text-base sm:text-lg">Was this guide helpful for your college journey?</h4>
+              <h4 className="font-bold text-gray-900 text-base sm:text-lg">Was this guide helpful?</h4>
               <p className="text-xs sm:text-sm text-gray-500">Your feedback helps our community authors write even deeper guides.</p>
             </div>
             <div className="flex items-center gap-3">
@@ -637,7 +637,7 @@ export function BlogPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFB] text-gray-900 selection:bg-purple-100 selection:text-purple-900">
+    <div className="min-h-screen bg-canvas text-gray-900 selection:bg-purple-100 selection:text-purple-900">
       {/* Primary SEO Tags */}
       <Helmet>
         <title>Student Life, Career &amp; Tech Blog | MyCollegeGenie</title>
@@ -700,7 +700,7 @@ export function BlogPage() {
             className="text-4xl sm:text-5xl md:text-6xl font-black text-gray-900 tracking-tight leading-[1.12] max-w-4xl mx-auto mb-6"
           >
             Playbooks, Insights &amp; Real Stories for{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 via-indigo-600 to-pink-600">
+            <span className="text-brand">
               Indian Students
             </span>
           </motion.h1>
@@ -807,7 +807,7 @@ export function BlogPage() {
         )}
 
         {/* Filter Bar & Minimal Search (Sticky Google/Apple Filter Strip) */}
-        <div className="sticky top-[56px] sm:top-16 z-30 bg-[#FAFAFB]/90 backdrop-blur-xl py-3.5 sm:py-4 mb-6 sm:mb-8 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-gray-200/60">
+        <div className="sticky top-[56px] sm:top-16 z-30 bg-canvas/90 backdrop-blur-xl py-3.5 sm:py-4 mb-6 sm:mb-8 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b border-gray-200/60">
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4">
             {/* Category Filter Pills */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">

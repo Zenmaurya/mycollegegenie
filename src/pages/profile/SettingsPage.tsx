@@ -92,7 +92,7 @@ export const SettingsPage: React.FC = () => {
         profile_visibility: visibility,
       });
       void refreshAppUser();
-      toast.success('Profile updated successfully! ✨');
+      toast.success('Profile updated');
       fetchProfile();
     } catch (error: any) {
       toast.error(error.message || 'Update failed');
