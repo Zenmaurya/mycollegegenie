@@ -5,6 +5,7 @@ interface ApiClientOptions extends RequestInit {
   headers?: Record<string, string>;
   timeoutMs?: number;
   _isRetry?: boolean; // internal flag to prevent infinite retry loop
+  keepCache?: boolean; // write that changes no cached data (analytics)
 }
 
 /**
@@ -117,11 +118,11 @@ export async function fetchWithAuth(
   endpoint: string,
   options: ApiClientOptions = {}
 ): Promise<any> {
-  const { timeoutMs = 15_000, _isRetry = false, ...restOptions } = options;
+  const { timeoutMs = 15_000, _isRetry = false, keepCache = false, ...restOptions } = options;
   const isGet = !restOptions.method || restOptions.method.toUpperCase() === 'GET';
 
   // Any mutating write request immediately clears the cache to guarantee the next page has fresh data
-  if (!isGet) {
+  if (!isGet && !keepCache) {
     clearApiCache();
   }
 

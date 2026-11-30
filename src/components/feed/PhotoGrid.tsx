@@ -16,7 +16,7 @@ export function PhotoGrid({ images }: { images: string[] }) {
       // w-full keeps a width before load (a 0-width lazy image never loads); height follows the photo.
       <div className="relative min-h-40 overflow-hidden rounded-xl border border-line/70 bg-canvas">
         <img src={pics[0]} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
-        <img src={pics[0]} alt="Post photo 1" loading="lazy" decoding="async" className="relative block h-auto max-h-[560px] w-full object-contain" />
+        <img src={pics[0]} alt="Post photo 1" loading="lazy" decoding="async" className="relative block h-auto max-h-[min(560px,55vh)] w-full object-contain" />
       </div>
     );
   }
