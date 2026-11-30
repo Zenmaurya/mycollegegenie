@@ -13,10 +13,21 @@ export function useUpcomingEvents() {
 
 /** Instagram-stories-style row of event posters. Hidden when there are no events. */
 export function EventsStrip() {
-  const events = useUpcomingEvents().slice(0, 10);
+  const { user, appUser } = useAuth();
+  const collegeId = appUser?.collegeId ?? null;
+  const own = useQuery({ queryKey: ['events', user?.id ?? 'anon', 'strip-college', collegeId], queryFn: () => listEvents({ college: collegeId! }), enabled: !!collegeId, staleTime: 5 * 60_000 }).data?.items ?? [];
+  const all = useUpcomingEvents();
+  const ownIds = new Set(own.map((e) => e.id));
+  const events = [...own, ...all.filter((e) => !ownIds.has(e.id))].slice(0, 10);
   if (events.length === 0) return null;
+  const title = own.length ? 'Happening at your college' : 'Upcoming events';
   return (
-    <section aria-label="Events" className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
+    <section aria-label={title} className="space-y-2">
+      <div className="flex items-center justify-between">
+        <h2 className="text-[17px] font-bold text-ink">{title}</h2>
+        <Link to="/events" className="text-[13px] font-semibold text-brand hover:underline">See all</Link>
+      </div>
+      <div className="-mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
       <ul className="flex gap-3 pb-1">
         {events.map((e) => {
           const d = dateBlock(e.starts_at);
@@ -37,6 +48,7 @@ export function EventsStrip() {
           );
         })}
       </ul>
+      </div>
     </section>
   );
 }

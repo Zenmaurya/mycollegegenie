@@ -13,6 +13,7 @@ import { PostCard } from '../components/feed/PostCard';
 import { EventCard } from '../components/feed/EventCard';
 import { NewsCard } from '../components/feed/NewsCard';
 import { EventsStrip } from '../components/feed/EventsStrip';
+import { SuggestedCommunitiesRow, SuggestedPeopleRow } from '../components/feed/FeedSuggestions';
 import { Skeleton } from '../components/ui/skeleton';
 import { Tabs } from '../components/ui/Tabs';
 import { Chip } from '../components/ui/Chip';
@@ -198,6 +199,8 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
         {items.map((item, i) => (
           <React.Fragment key={itemKey(item)}>
             {i === signupAt && <SignupCard />}
+            {i === 3 && !filtered && tab === 'foryou' && <SuggestedCommunitiesRow />}
+            {i === 9 && !filtered && tab === 'foryou' && <SuggestedPeopleRow />}
             {item.kind === 'post' && <PostCard post={item.post} isSaved={savedResourceIds.includes(item.post.id)} onToggleSave={onToggleSave} />}
             {item.kind === 'event' && <EventCard item={item.item} />}
             {item.kind === 'news' && <NewsCard item={item.item} />}
