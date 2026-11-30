@@ -110,9 +110,11 @@ export function uniqueByTitle<T>(list: T[], title: (x: T) => string | null): T[]
   });
 }
 
-export function feedQuery(p: { tab: string; cursor?: string; topic?: string; course?: string }): string {
+export function feedQuery(p: { tab: string; cursor?: string; topic?: string; course?: string; seed?: number; seen?: string[] }): string {
   const q = new URLSearchParams({ tab: p.tab });
   if (p.cursor) q.set('cursor', p.cursor);
+  if (p.seed !== undefined) q.set('seed', String(p.seed));
+  if (p.seen?.length) q.set('seen', p.seen.join(','));
   if (p.topic) q.set('topic', p.topic);
   if (p.course) q.set('course', p.course);
   return q.toString();
@@ -169,4 +171,13 @@ export function removePostFromFeed<T extends FeedData | undefined>(data: T, post
       ? { ...pg, items: pg.items.filter((it) => !(it.kind === 'post' && it.post.id === postId)) }
       : pg)),
   } as T;
+}
+
+const SEEN_KEY = 'feed_seen';
+/** Ids shown on earlier visits, newest first (capped), so the server can sink them. */
+export function readSeen(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); return Array.isArray(v) ? v.slice(0, 100) : []; } catch { return []; }
+}
+export function rememberSeen(ids: string[]): void {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...ids, ...readSeen()])].slice(0, 100))); } catch { /* storage blocked */ }
 }

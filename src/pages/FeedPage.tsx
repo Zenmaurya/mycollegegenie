@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useComposer } from '../components/shell/AppShell';
 import { getFeedPage } from '../services/feedService';
-import { signupCardAfter, shouldLoadMore, uniqueByTitle, FEED_TOPIC_ORDER } from '../lib/feed';
+import { signupCardAfter, shouldLoadMore, uniqueByTitle, FEED_TOPIC_ORDER, readSeen, rememberSeen } from '../lib/feed';
 import { useResources } from '../context/ResourceContext';
 import { College_COURSES, topicLabel } from '../constants';
 import type { FeedItem, FeedTab, NewsItem } from '../types';
@@ -73,9 +74,11 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
     try { sessionStorage.setItem(TAB_KEY, t); } catch { /* storage blocked */ }
   };
 
+  // new seed per visit/refresh = new order; fixed for one scroll so offset pages stay consistent
+  const [mix] = useState(() => ({ seed: Math.floor(Math.random() * 1e9), seen: readSeen() }));
   const q = useInfiniteQuery({
-    queryKey: ['feed', tab, topic, course, postedAt],
-    queryFn: ({ pageParam }) => getFeedPage({ tab: tab as FeedTab, cursor: pageParam, topic, course }),
+    queryKey: ['feed', tab, topic, course, postedAt, mix.seed],
+    queryFn: ({ pageParam }) => getFeedPage({ tab: tab as FeedTab, cursor: pageParam, topic, course, ...mix }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (p) => p.nextCursor ?? undefined,
     enabled: tab !== 'updates',
@@ -93,6 +96,7 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, []);
   const items = uniqueByTitle(q.data?.pages.flatMap((p) => p.items) ?? [], (it) => (it.kind === 'news' ? it.item.title : null));
+  useEffect(() => { rememberSeen(items.map((it) => (it.kind === 'post' ? it.post.id : it.item.id))); }, [items.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const updates = uniqueByTitle(news.filter((n) => n.category !== 'Event'), (n) => n.title);
 
   const sentinel = useRef<HTMLDivElement>(null);
@@ -112,6 +116,7 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
 
   return (
     <div className="mx-auto w-full max-w-[680px] space-y-4 px-3 py-4 sm:px-4">
+      <h1 className="sr-only">MyCollegeGenie home feed</h1>
       {!online && <p role="status" className="rounded-card bg-canvas px-4 py-2 text-center text-[13px] text-ink-muted">You're offline. Showing what's already loaded.</p>}
       {!filtered && <EventsStrip />}
 
@@ -119,8 +124,8 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
         {photo ? (
           <img src={photo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
         ) : (
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-canvas font-bold text-ink">
-            {(name || '?').charAt(0).toUpperCase()}
+          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-canvas font-bold text-ink">
+            {name ? name.charAt(0).toUpperCase() : <UserRound size={20} className="text-ink-muted" />}
           </span>
         )}
         <button type="button" onClick={open} className="min-h-11 min-w-0 flex-1 truncate rounded-full bg-canvas px-4 py-2.5 text-left text-[15px] text-ink-muted hover:bg-line focus-visible:outline-2 focus-visible:outline-brand">
@@ -135,7 +140,7 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
 
       <Tabs label="Feed" items={tabs} value={tab} onChange={chooseTab} />
 
-      {tab !== 'updates' && <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0" aria-label="Filters" role="group">
+      {tab !== 'updates' && <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]" aria-label="Filters" role="group">
         <Chip selected={!topic} onToggle={() => setFilter('topic', '')}>All</Chip>
         {FEED_TOPIC_ORDER.map((t) => (
           <React.Fragment key={t}>

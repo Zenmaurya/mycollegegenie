@@ -11,6 +11,7 @@ import { topicLabel } from '../../constants';
 import { applyVote, removePostFromFeed, timeAgo } from '../../lib/feed';
 import type { ForumPost } from '../../types';
 import { PhotoGrid } from './PhotoGrid';
+import { recordInteraction } from '../../services/feedService';
 import { Avatar } from '../ui/Avatar';
 import { UserLink } from '../profile/UserLink';
 import { ReportSheet } from '../communities/ReportSheet';
@@ -42,6 +43,7 @@ function PostCardImpl({ post, isSaved, onToggleSave }: { post: ForumPost; isSave
     const snapshot = qc.getQueriesData({ queryKey: ['feed'] });
     qc.setQueriesData({ queryKey: ['feed'] }, (d: any) => applyVote(d, post.id, uid, dir));
     try {
+      if (dir === 'up' && !sparked) recordInteraction(post.id, 'upvote');
       if (dir === 'up') await ForumService.toggleUpvote(post.id, uid, post.upvotes.includes(uid));
       else await ForumService.toggleDownvote(post.id, uid, post.downvotes.includes(uid));
     } catch {
@@ -95,7 +97,7 @@ function PostCardImpl({ post, isSaved, onToggleSave }: { post: ForumPost; isSave
 
   return (
     <article
-      onClick={() => navigate(detailUrl)}
+      onClick={() => { if (uid) recordInteraction(post.id, 'click'); navigate(detailUrl); }}
       className="cursor-pointer rounded-card border border-line/70 bg-surface p-4 shadow-card transition-[box-shadow,border-color] hover:border-brand/25 hover:shadow-float"
     >
       {/* One row: who · course · when on the left (truncates), topic and menu pinned right */}
@@ -134,7 +136,7 @@ function PostCardImpl({ post, isSaved, onToggleSave }: { post: ForumPost; isSave
       </header>
 
       <h3 className="mb-1 text-[17px] font-semibold leading-snug text-ink">
-        <Link to={detailUrl} onClick={stop} className="hover:underline">{post.title}</Link>
+        <Link to={detailUrl} onClick={(e) => { stop(e); if (uid) recordInteraction(post.id, 'click'); }} className="hover:underline">{post.title}</Link>
       </h3>
       {post.content && (
         <p className={`whitespace-pre-line text-[15px] leading-relaxed text-ink ${expanded ? '' : 'line-clamp-4'}`}>{post.content}</p>
