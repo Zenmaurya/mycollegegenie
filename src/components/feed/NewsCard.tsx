@@ -15,7 +15,7 @@ export function NewsCard({ item }: { item: NewsItem }) {
   const linkClass = 'mt-2 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand';
 
   return (
-    <article className="rounded-card bg-surface p-4 shadow-card">
+    <article className="rounded-card border border-line/70 bg-surface p-4">
       <p className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-muted">
         <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 font-semibold text-brand">
           <Newspaper className="h-3.5 w-3.5" aria-hidden />{item.college || 'News'}

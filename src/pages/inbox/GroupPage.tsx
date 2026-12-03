@@ -1,13 +1,13 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { UNREAD_KEY } from '../../hooks/useInboxBadge';
-import { groupByDay, MAX_GROUP_NAME, mergeMessages, type ChatMessage } from '../../lib/inbox';
+import { MAX_GROUP_NAME, mergeMessages, type ChatMessage } from '../../lib/inbox';
 import { InboxService, type GroupMember, type GroupThread } from '../../services/inboxService';
 import { ReportSheet } from '../../components/communities/ReportSheet';
-import { Bubble, Composer, useIsDesktop, useStickToBottom } from '../../components/inbox/thread';
+import { Composer, MessageList, ThreadBody, ThreadHeader, threadShell, useChatScroll, useIsDesktop, usePendingSend } from '../../components/inbox/thread';
 import { MemberPicker } from '../../components/inbox/pickers';
 import { Avatar } from '../../components/ui/Avatar';
 import { Badge } from '../../components/ui/Badge';
@@ -89,6 +89,16 @@ function GroupInfoSheet({ id, thread, onClose, onChanged, onLeave, onReport }: {
   );
 }
 
+/** A group's picture: its initial on the brand tint, with a small people badge. */
+export function GroupAvatar({ name, big }: { name: string; big?: boolean }) {
+  return (
+    <span className="relative inline-flex shrink-0">
+      <Avatar name={name} size={big ? 'lg' : 'md'} />
+      <span className="absolute -bottom-0.5 -right-0.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-brand text-white ring-2 ring-surface"><Users className="h-2.5 w-2.5" aria-hidden /></span>
+    </span>
+  );
+}
+
 function GroupThreadView({ id }: { id: string }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -101,19 +111,21 @@ function GroupThreadView({ id }: { id: string }) {
 
   const q = useQuery({ queryKey: ['inbox', 'group', id], queryFn: () => InboxService.groupThread(id), refetchInterval: (x) => (x.state.status === 'error' ? false : 5000), refetchIntervalInBackground: false, retry: false, staleTime: 0 });
   const page = q.data;
+  const { pending, run: runSend } = usePendingSend();
   const all = useMemo(() => mergeMessages(older, page?.messages ?? []), [older, page]);
-  const days = useMemo(() => groupByDay(all), [all]);
+  const shown = useMemo(() => [...all, ...pending], [all, pending]);
   const last = all[all.length - 1];
-  const end = useStickToBottom(last?.id, !!last?.mine);
+  const tail = shown[shown.length - 1];
+  const scroll = useChatScroll(shown[0]?.id, tail?.id, !!tail?.mine);
 
   const refreshLists = () => { void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY }); void qc.invalidateQueries({ queryKey: UNREAD_KEY }); };
   useEffect(() => { if (q.isSuccess) refreshLists(); }, [q.isSuccess, id, last?.id]); // opening or a new message changes the badge
   const refresh = () => { void q.refetch(); refreshLists(); };
 
   const send = useMutation({ mutationFn: (text: string) => InboxService.sendGroup(id, text) });
-  const onSend = async (text: string) => {
-    try { await send.mutateAsync(text); refresh(); return true; } catch (e) { toast.error(errText(e)); return false; }
-  };
+  const onSend = (text: string) => runSend(text, async () => {
+    try { await send.mutateAsync(text); refreshLists(); await q.refetch(); return true; } catch (e) { toast.error(errText(e)); return false; }
+  });
   const leave = async () => {
     if (!window.confirm("Leave this group? You can't be added back.")) return;
     try { await InboxService.leaveGroup(id); setInfo(false); refreshLists(); toast.success('You left the group.'); navigate('/inbox'); } catch (e) { toast.error(errText(e)); }
@@ -127,7 +139,7 @@ function GroupThreadView({ id }: { id: string }) {
     } catch (e) { toast.error(errText(e)); } finally { setLoadingOlder(false); }
   };
 
-  if (q.isLoading) return <div className="space-y-3 p-4"><Skeleton className="h-10 w-1/2" /><Skeleton className="h-16 w-2/3" /><Skeleton className="ml-auto h-12 w-1/2" /></div>;
+  if (q.isLoading) return <div className={threadShell}><div className="h-[60px] border-b border-line bg-surface" /><div className="flex-1 space-y-3 bg-canvas p-4"><Skeleton className="h-9 w-1/2 rounded-2xl" /><Skeleton className="h-14 w-2/3 rounded-2xl" /><Skeleton className="ml-auto h-9 w-1/2 rounded-2xl" /></div></div>;
   // a 404 after the thread loaded means I was removed or the group was deleted
   if (!page || status(q.error) === 404) {
     return q.isError && status(q.error) !== 404
@@ -142,31 +154,22 @@ function GroupThreadView({ id }: { id: string }) {
   ];
 
   return (
-    <div className="flex flex-col md:h-[calc(100vh-56px)]">
-      <header className="sticky top-14 z-10 flex items-center gap-2 border-b border-line bg-surface px-2 py-2 md:static">
-        <Link to="/inbox" aria-label="Back to inbox" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand md:hidden"><ArrowLeft className="h-5 w-5" aria-hidden /></Link>
-        <button type="button" onClick={() => setInfo(true)} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-brand">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-hover"><Users className="h-4 w-4" aria-hidden /></span>
-          <span className="min-w-0">
-            <span className="block truncate text-[15px] font-semibold text-ink">{page.group.name}</span>
-            <span className="block text-[13px] text-ink-muted">{page.members.length} member{page.members.length === 1 ? '' : 's'}</span>
-          </span>
-        </button>
-        <Menu label="Group options" items={items} />
-      </header>
+    <div className={threadShell}>
+      <ThreadHeader
+        avatar={<GroupAvatar name={page.group.name} />}
+        title={page.group.name}
+        subtitle={page.members.map((m) => (m.me ? 'You' : m.displayName.split(' ')[0])).join(', ')}
+        onTitleClick={() => setInfo(true)}
+        actions={<Menu label="Group options" items={items} />}
+      />
+      <ThreadBody scroll={scroll}>
+        {(olderMore ?? page.hasMore)
+          ? <div className="flex justify-center py-1"><Button size="sm" variant="ghost" loading={loadingOlder} onClick={() => void loadOlder()}>Load earlier messages</Button></div>
+          : <div className="flex flex-col items-center gap-1 pb-4 pt-6 text-center"><GroupAvatar name={page.group.name} big /><p className="mt-1 text-[16px] font-semibold text-ink">{page.group.name}</p><p className="text-[13px] text-ink-muted">{page.members.length} member{page.members.length === 1 ? '' : 's'}</p></div>}
+        <MessageList messages={shown} group />
+      </ThreadBody>
 
-      <div className="flex-1 space-y-3 px-4 py-3 pb-36 md:overflow-y-auto md:pb-3">
-        {(olderMore ?? page.hasMore) && <div className="flex justify-center"><Button size="sm" variant="ghost" loading={loadingOlder} onClick={() => void loadOlder()}>Load earlier messages</Button></div>}
-        {days.map((d) => (
-          <section key={d.key} aria-label={d.label}>
-            <p className="py-2 text-center text-[12px] font-semibold text-ink-muted">{d.label}</p>
-            <ul className="space-y-2">{d.items.map((m) => <Fragment key={m.id}><Bubble m={m} /></Fragment>)}</ul>
-          </section>
-        ))}
-        <div ref={end} className="scroll-mb-40 md:scroll-mb-0" />
-      </div>
-
-      <Composer onSend={onSend} sending={send.isPending} reason={null} desktop={desktop} />
+      <Composer onSend={onSend} reason={null} desktop={desktop} />
       {info && <GroupInfoSheet id={id} thread={page} onClose={() => setInfo(false)} onChanged={refresh} onLeave={() => void leave()} onReport={(member) => { setInfo(false); setReporting({ member }); }} />}
       {reporting && <ReportSheet open onClose={() => setReporting(null)} itemType="group" itemId={id} title={reporting.member ? `Report ${reporting.member.displayName}` : 'Report group'}
         onSubmit={(reason, note) => InboxService.reportGroup(id, reason, note, reporting.member?.id)} />}
@@ -178,7 +181,7 @@ export function GroupPage() {
   const { id = '' } = useParams();
   return (
     <div className="md:grid md:grid-cols-[360px_1fr]">
-      <div className="hidden md:block"><InboxPage embedded /></div>
+      <div className="hidden md:block md:h-[calc(100dvh-56px)] md:overflow-y-auto"><InboxPage embedded /></div>
       <div className="min-w-0 border-line md:border-l"><Fragment key={id}><GroupThreadView id={id} /></Fragment></div>
     </div>
   );

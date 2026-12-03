@@ -1,11 +1,9 @@
-// The parts a 1:1 conversation and a group thread share.
-import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Send } from 'lucide-react';
-import { MAX_MESSAGE, type ChatMessage } from '../../lib/inbox';
-import { Button } from '../ui/button';
+// The parts a 1:1 conversation and a group thread share: full-height layout, header, message list, composer.
+import React, { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock3, SendHorizontal } from 'lucide-react';
+import { clusterPos, groupByDay, isEmojiOnly, linkParts, MAX_MESSAGE, type ChatMessage } from '../../lib/inbox';
 
-// A transformed ancestor breaks position: fixed, so the mobile composer is portaled (see NoteActions).
 export function useIsDesktop() {
   const mq = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
   const [on, setOn] = useState(mq);
@@ -18,64 +16,185 @@ export function useIsDesktop() {
   return on;
 }
 
-/** Scrolls to the newest message on first load, after my own message, or when already at the bottom; never while reading older ones. */
-export function useStickToBottom(lastId: string | undefined, lastMine: boolean) {
-  const end = useRef<HTMLDivElement>(null);
+/** Keeps the list pinned to the newest message unless the reader scrolled up; keeps their place when older messages load above. */
+export function useChatScroll(firstId: string | undefined, lastId: string | undefined, lastMine: boolean) {
+  const box = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
-  useEffect(() => {
-    // capture: the desktop thread scrolls inside its own box, mobile scrolls the window
-    const f = () => {
-      const el = end.current;
-      if (!el?.parentElement) return;
-      atBottom.current = el.getBoundingClientRect().top < Math.min(window.innerHeight, el.parentElement.getBoundingClientRect().bottom) + 150;
-    };
-    document.addEventListener('scroll', f, { capture: true, passive: true });
-    return () => document.removeEventListener('scroll', f, { capture: true });
-  }, []);
-  useEffect(() => {
-    if (lastId && (atBottom.current || lastMine)) end.current?.scrollIntoView?.({ block: 'end' });
-  }, [lastId, lastMine]);
-  return end;
+  const prev = useRef<{ first?: string; height: number }>({ height: 0 });
+  const [away, setAway] = useState(false);
+  const onScroll = () => {
+    const el = box.current;
+    if (!el) return;
+    atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    setAway(!atBottom.current);
+  };
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const p = prev.current;
+    if (p.first && firstId !== p.first && p.height) el.scrollTop += el.scrollHeight - p.height; // an older page was added on top
+    else if (lastId && (atBottom.current || lastMine)) el.scrollTop = el.scrollHeight;
+    prev.current = { first: firstId, height: el.scrollHeight };
+  }, [firstId, lastId, lastMine]);
+  const toBottom = () => box.current?.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' });
+  return { box, onScroll, away, toBottom };
 }
 
-export function Dock({ desktop, children }: { desktop: boolean; children: React.ReactNode }) {
-  const box = <div className={desktop ? 'border-t border-line bg-surface p-3' : 'fixed inset-x-0 bottom-16 z-50 border-t border-line bg-surface p-3'}>{children}</div>;
-  return desktop ? box : createPortal(box, document.body);
+/** Shows my message at once with a clock; it is swapped for the server copy once `send` (which must refetch) resolves. */
+export function usePendingSend() {
+  const [pending, setPending] = useState<ChatMessage[]>([]);
+  const run = async (text: string, send: () => Promise<boolean>) => {
+    const m: ChatMessage = { id: `tmp-${Date.now()}`, mine: true, content: text, is_system: false, created_at: new Date().toISOString(), pending: true };
+    setPending((p) => [...p, m]);
+    try { return await send(); } finally { setPending((p) => p.filter((x) => x.id !== m.id)); }
+  };
+  return { pending, run };
 }
 
-export function Composer({ onSend, sending, reason, desktop }: { onSend: (text: string) => Promise<boolean>; sending: boolean; reason: string | null; desktop: boolean }) {
+/** Full-height chat column: the window never scrolls, only the message list does. */
+export const threadShell = 'flex h-[100dvh] flex-col md:h-[calc(100dvh-56px)]';
+
+export function ThreadHeader({ avatar, title, subtitle, to, onTitleClick, actions }: {
+  avatar: React.ReactNode; title: string; subtitle?: React.ReactNode; to?: string; onTitleClick?: () => void; actions?: React.ReactNode;
+}) {
+  const inner = (
+    <>
+      {avatar}
+      <span className="min-w-0">
+        <span className="block truncate text-[16px] font-semibold leading-tight text-ink">{title}</span>
+        {subtitle && <span className="block truncate text-[12.5px] leading-tight text-ink-muted">{subtitle}</span>}
+      </span>
+    </>
+  );
+  const cls = 'flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg pr-2 text-left focus-visible:outline-2 focus-visible:outline-brand';
+  return (
+    <header className="z-10 flex h-[60px] shrink-0 items-center gap-1 border-b border-line bg-surface px-2 md:px-4">
+      <Link to="/inbox" aria-label="Back to inbox" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand md:hidden"><ArrowLeft className="h-5 w-5" aria-hidden /></Link>
+      {to ? <Link to={to} className={cls}>{inner}</Link> : onTitleClick ? <button type="button" onClick={onTitleClick} className={cls}>{inner}</button> : <div className={cls}>{inner}</div>}
+      {actions}
+    </header>
+  );
+}
+
+/** The scrolling message area with a "jump to latest" button. */
+export function ThreadBody({ scroll, children }: { scroll: ReturnType<typeof useChatScroll>; children: React.ReactNode }) {
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div ref={scroll.box} onScroll={scroll.onScroll} className="h-full overflow-y-auto overscroll-contain bg-canvas px-3 py-3 md:px-6">{children}</div>
+      {scroll.away && (
+        <button type="button" onClick={scroll.toBottom} aria-label="Jump to latest message"
+          className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink shadow-card hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">
+          <ChevronDown className="h-5 w-5" aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function Dock({ children }: { children: React.ReactNode }) {
+  return <div className="shrink-0 border-t border-line bg-surface px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-4">{children}</div>;
+}
+
+export function Composer({ onSend, reason, desktop }: { onSend: (text: string) => Promise<boolean>; reason: string | null; desktop: boolean }) {
   const [text, setText] = useState('');
+  const ta = useRef<HTMLTextAreaElement>(null);
   const trimmed = text.trim();
   const off = !!reason;
+  useLayoutEffect(() => { // grow with the text, up to about 5 lines
+    const el = ta.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+  }, [text]);
   const submit = async () => {
-    if (!trimmed || sending || off) return;
-    if (await onSend(trimmed)) setText('');
+    if (!trimmed || off) return;
+    setText(''); // cleared at once; put back if sending fails
+    if (!(await onSend(trimmed))) setText((t) => t || trimmed);
   };
   return (
-    <Dock desktop={desktop}>
-      {reason && <p className="mb-2 text-[13px] text-ink-muted">{reason}</p>}
+    <Dock>
+      {reason && <p className="mb-2 text-center text-[13px] text-ink-muted">{reason}</p>}
       <div className="flex items-end gap-2">
         <textarea
-          value={text} rows={2} maxLength={MAX_MESSAGE} disabled={off} aria-label="Message"
-          placeholder={off ? reason! : 'Write a message'}
+          ref={ta} value={text} rows={1} maxLength={MAX_MESSAGE} disabled={off} aria-label="Message" enterKeyHint={desktop ? 'send' : 'enter'}
+          placeholder={off ? 'Messaging is off' : 'Message'}
           onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }}
-          className="min-h-11 flex-1 resize-none rounded-lg border border-line bg-surface px-3 py-2 text-[15px] text-ink focus-visible:outline-2 focus-visible:outline-brand disabled:bg-canvas"
+          onKeyDown={(e) => { if (desktop && e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }}
+          className="min-h-11 flex-1 resize-none rounded-[22px] border border-line bg-canvas px-4 py-[10px] text-[15px] leading-[22px] text-ink placeholder:text-ink-muted focus:border-brand/60 focus:outline-none focus-visible:outline-none disabled:opacity-60"
         />
-        <Button onClick={() => void submit()} disabled={!trimmed || off} loading={sending} aria-label="Send message" className="h-11 w-11 shrink-0 px-0"><Send className="h-5 w-5" aria-hidden /></Button>
+        <button type="button" onMouseDown={(e) => e.preventDefault() /* keep the keyboard open */} onClick={() => void submit()} disabled={!trimmed || off} aria-label="Send message"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-white transition-[transform,background-color] hover:bg-brand-hover active:scale-95 disabled:bg-line disabled:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+          <SendHorizontal className="h-5 w-5" aria-hidden />
+        </button>
       </div>
       {text.length > MAX_MESSAGE - 200 && <p className="mt-1 text-right text-[12px] text-ink-muted">{text.length}/{MAX_MESSAGE}</p>}
     </Dock>
   );
 }
 
-export function Bubble({ m, seen }: { m: ChatMessage; seen?: boolean }) {
-  if (m.is_system) return <li className="py-1 text-center text-[13px] italic text-ink-muted">{m.content.replace(/^System:\s*/, '')}</li>;
+const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+// one steady colour per group member name, like Telegram
+const NAME_COLORS = ['#E5484D', '#0D74CE', '#2B9A66', '#D9600F', '#8E4EC6', '#0E8A7E'];
+const nameColor = (n: string) => NAME_COLORS[[...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % NAME_COLORS.length];
+
+function Text({ content }: { content: string }) {
+  return <>{linkParts(content).map((p, i) => (p.href
+    ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" className="break-all underline underline-offset-2">{p.text}</a>
+    : <Fragment key={i}>{p.text}</Fragment>))}</>;
+}
+
+function Status({ m, seen }: { m: ChatMessage; seen?: boolean }) {
+  if (!m.mine) return null;
+  if (m.pending) return <><Clock3 className="h-3 w-3" aria-hidden /><span className="sr-only">Sending</span></>;
+  if (seen === undefined) return null; // groups have no read receipts
+  return seen
+    ? <><CheckCheck className="h-3.5 w-3.5 text-sky-300" aria-hidden /><span className="sr-only">Seen</span></>
+    : <><Check className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">Sent</span></>;
+}
+
+/** Messages grouped by day (sticky date pill) and by sender runs, WhatsApp-style time and ticks inside each bubble. */
+export function MessageList({ messages, seenAt, group }: { messages: ChatMessage[]; seenAt?: string | null; group?: boolean }) {
+  const seen = (m: ChatMessage) => (group ? undefined : !!seenAt && new Date(seenAt) >= new Date(m.created_at));
   return (
-    <li className={`flex flex-col ${m.mine ? 'items-end' : 'items-start'}`}>
-      {m.senderName && <span className="px-1 text-[12px] font-semibold text-ink-muted">{m.senderName}</span>}
-      <p className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-[15px] ${m.mine ? 'bg-brand text-white' : 'bg-surface text-ink shadow-card'}`}>{m.content}</p>
-      {seen && <span className="px-1 text-[12px] text-ink-muted">Seen</span>}
-    </li>
+    <>
+      {groupByDay(messages).map((d) => (
+        <section key={d.key} aria-label={d.label}>
+          <div className="sticky top-0 z-[1] flex justify-center py-2">
+            <span className="rounded-full bg-surface/90 px-3 py-1 text-[12px] font-medium text-ink-muted shadow-sm backdrop-blur">{d.label}</span>
+          </div>
+          <ul>
+            {d.items.map((m, i) => {
+              if (m.is_system) {
+                return <li key={m.id} className="my-2 flex justify-center"><span className="max-w-[85%] rounded-xl bg-surface/90 px-3 py-1.5 text-center text-[12.5px] text-ink-muted">{m.content.replace(/^System:\s*/, '')}</span></li>;
+              }
+              const { top, bottom } = clusterPos(d.items, i);
+              const big = isEmojiOnly(m.content);
+              const metaInner = <>{time(m.created_at)}<Status m={m} seen={seen(m)} /></>;
+              const metaCls = 'inline-flex items-center gap-0.5 whitespace-nowrap text-[11px] leading-none';
+              const meta = <span className={`${metaCls} text-ink-muted`}>{metaInner}</span>;
+              // the corners facing the sender's other messages are tight, the outer ones round
+              const r = m.mine
+                ? `rounded-[18px] ${top ? 'rounded-tr-[5px]' : ''} ${bottom ? 'rounded-br-[5px]' : ''}`
+                : `rounded-[18px] ${top ? 'rounded-tl-[5px]' : ''} ${bottom ? 'rounded-bl-[5px]' : ''}`;
+              return (
+                <li key={m.id} className={`flex flex-col ${m.mine ? 'items-end' : 'items-start'} ${top ? 'mt-0.5' : 'mt-2'} ${m.pending ? 'opacity-80' : ''}`}>
+                  {group && !m.mine && m.senderName && !top && <span className="mb-0.5 px-3 text-[12px] font-semibold" style={{ color: nameColor(m.senderName) }}>{m.senderName}</span>}
+                  {big ? (
+                    <p className={`px-1 text-[40px] leading-[1.15] ${m.mine ? 'text-right' : ''}`}>{m.content}<span className="mt-0.5 block">{meta}</span></p>
+                  ) : (
+                    <p className={`relative max-w-[78%] whitespace-pre-wrap break-words px-3 py-[7px] text-[15px] leading-[21px] md:max-w-[65%] ${r} ${m.mine ? 'bg-brand text-white' : 'border border-line/60 bg-surface text-ink'}`}>
+                      <Text content={m.content} />
+                      {/* invisible copy reserves room on the last line; the visible one sits in the corner (WhatsApp layout) */}
+                      <span aria-hidden className={`${metaCls} invisible ml-2 align-bottom`}>{metaInner}</span>
+                      <span className={`${metaCls} absolute bottom-[7px] right-3 ${m.mine ? 'text-white/75' : 'text-ink-muted'}`}>{metaInner}</span>
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </>
   );
 }

@@ -1,7 +1,7 @@
 /**
  * Pure helpers for /inbox (no network/env imports so they run in node:test).
  */
-export interface ChatMessage { id: string; mine: boolean; content: string; is_system: number | boolean; created_at: string; senderName?: string }
+export interface ChatMessage { id: string; mine: boolean; content: string; is_system: number | boolean; created_at: string; senderName?: string; pending?: boolean }
 export interface InboxNotification { id: string; type: string; itemType: string | null; itemId: string | null; text: string; read: boolean; createdAt: string; actorUsername?: string | null }
 
 export const MAX_MESSAGE = 2000;
@@ -102,6 +102,28 @@ export function chatRows(chats: DirectRow[], groups: GroupRow[]): ChatRow[] {
 export function matchesQuery(query: string, ...fields: (string | null | undefined)[]): boolean {
   const q = query.trim().toLowerCase();
   return !q || fields.some((f) => !!f && f.toLowerCase().includes(q));
+}
+
+const CLUSTER_MS = 5 * 60_000;
+const sameSender = (a: ChatMessage | undefined, b: ChatMessage | undefined) =>
+  !!a && !!b && !a.is_system && !b.is_system && a.mine === b.mine && (a.senderName ?? '') === (b.senderName ?? '')
+  && Math.abs(new Date(b.created_at).getTime() - new Date(a.created_at).getTime()) < CLUSTER_MS;
+
+/** Where a message sits in a run from one sender (within 5 min): joined to the one above and/or below. */
+export function clusterPos(list: ChatMessage[], i: number): { top: boolean; bottom: boolean } {
+  return { top: sameSender(list[i - 1], list[i]), bottom: sameSender(list[i], list[i + 1]) };
+}
+
+/** 1-3 emoji and nothing else: shown large without a bubble. */
+export function isEmojiOnly(text: string): boolean {
+  const t = text.trim();
+  if (!t || t.length > 24 || !/^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|‍|️|\s)+$/u.test(t)) return false;
+  return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(t)].filter((s) => s.segment.trim()).length <= 3;
+}
+
+/** Splits text into plain parts and http(s) links, so links can be tapped. */
+export function linkParts(text: string): { text: string; href?: string }[] {
+  return text.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'])/g).filter(Boolean).map((p) => (/^https?:\/\//.test(p) ? { text: p, href: p } : { text: p }));
 }
 
 /** The message that gets the "Seen" label: my newest one, only if nothing came after it and they read since. */

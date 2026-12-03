@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { UserRound } from 'lucide-react';
+import { ImagePlus, UserRound } from 'lucide-react';
+import { Avatar } from '../components/ui/Avatar';
 import { useAuth } from '../context/AuthContext';
 import { useComposer } from '../components/shell/AppShell';
 import { getFeedPage } from '../services/feedService';
@@ -44,9 +45,18 @@ function itemKey(item: FeedItem) {
   return item.kind === 'post' ? `p-${item.post.id}` : `${item.kind}-${item.item.id}`;
 }
 
+// Shaped like a post card so the page doesn't jump when real posts arrive.
+const PostSkeleton = () => (
+  <div className="rounded-card border border-line/70 bg-surface px-4 pb-3 pt-3" aria-hidden>
+    <div className="flex items-center gap-2"><Skeleton className="h-6 w-6 rounded-full" /><Skeleton className="h-3 w-28" /></div>
+    <Skeleton className="mt-3 h-4 w-4/5" /><Skeleton className="mt-2 h-3 w-full" /><Skeleton className="mt-1.5 h-3 w-3/5" />
+    <div className="mt-3 flex gap-1.5"><Skeleton className="h-8 w-24 rounded-full" /><Skeleton className="h-8 w-14 rounded-full" /><Skeleton className="h-8 w-14 rounded-full" /></div>
+  </div>
+);
+
 function SignupCard() {
   return (
-    <div className="rounded-card bg-surface p-5 text-center shadow-card">
+    <div className="rounded-card border border-line/70 bg-surface p-5 text-center">
       <p className="text-[17px] font-bold text-ink">Join MCG to ask questions, save notes and message seniors</p>
       <Link to="/signup" className="mt-3 inline-flex min-h-11 items-center rounded-full bg-ink px-6 text-[15px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-brand">Sign up</Link>
     </div>
@@ -70,8 +80,12 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
     if (value) next.set(key, value); else next.delete(key);
     setParams(next, { replace: true });
   };
+  const tabsRef = useRef<HTMLDivElement>(null);
   const chooseTab = (t: string) => {
     setTab(t as View);
+    // tabs stay pinned while scrolling, so a switch from deep in the list starts the new list at its top
+    const el = tabsRef.current;
+    if (el && el.getBoundingClientRect().top <= 64) window.scrollTo({ top: el.offsetTop - 56 });
     try { sessionStorage.setItem(TAB_KEY, t); } catch { /* storage blocked */ }
   };
 
@@ -121,25 +135,19 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
       {!online && <p role="status" className="rounded-card bg-canvas px-4 py-2 text-center text-[13px] text-ink-muted">You're offline. Showing what's already loaded.</p>}
       {!filtered && <EventsStrip />}
 
-      <div className="flex items-center gap-3 rounded-card bg-surface p-3 shadow-card">
-        {photo ? (
-          <img src={photo} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-        ) : (
-          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-canvas font-bold text-ink">
-            {name ? name.charAt(0).toUpperCase() : <UserRound size={20} className="text-ink-muted" />}
-          </span>
-        )}
-        <button type="button" onClick={open} className="min-h-11 min-w-0 flex-1 truncate rounded-full bg-canvas px-4 py-2.5 text-left text-[15px] text-ink-muted hover:bg-line focus-visible:outline-2 focus-visible:outline-brand">
-          Ask a question or share something...
+      <div className="flex items-center gap-2.5 rounded-card border border-line/70 bg-surface p-2.5 pl-3">
+        {name || photo ? <Avatar src={photo} name={name || 'You'} /> : <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-canvas text-ink-muted"><UserRound className="h-5 w-5" /></span>}
+        <button type="button" onClick={open} className="min-h-10 min-w-0 flex-1 truncate rounded-full border border-line/70 bg-canvas px-4 text-left text-[15px] text-ink-muted transition-colors hover:border-line hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand">
+          Ask a question or share something…
         </button>
-        <button type="button" onClick={open} className="min-h-11 shrink-0 rounded-full bg-brand px-4 text-[15px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-brand">Post</button>
+        <button type="button" onClick={open} aria-label="Post a photo" className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-muted transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"><ImagePlus className="h-5 w-5" aria-hidden /></button>
       </div>
 
       <PickCollegeCard />
 
       <DeadlineBanner />
 
-      <Tabs label="Feed" items={tabs} value={tab} onChange={chooseTab} />
+      <div ref={tabsRef} className="sticky top-14 z-20 -mx-3 bg-canvas/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-canvas/80 sm:-mx-4 sm:px-4"><Tabs label="Feed" items={tabs} value={tab} onChange={chooseTab} /></div>
 
       {tab !== 'updates' && <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]" aria-label="Filters" role="group">
         <Chip selected={!topic} onToggle={() => setFilter('topic', '')}>All</Chip>
@@ -170,22 +178,22 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
         <div role="tabpanel" aria-labelledby="tab-updates" className="space-y-3">
           <p className="text-[13px] text-ink-muted">Latest notices from college and DU websites, with a link to the original.</p>
           {updates.length === 0
-            ? <div className="rounded-card bg-surface shadow-card"><EmptyState title="No college updates yet" body="New notices show up here as soon as colleges post them." /></div>
+            ? <div className="rounded-card border border-line/70 bg-surface"><EmptyState title="No college updates yet" body="New notices show up here as soon as colleges post them." /></div>
             : updates.map((n, i) => <React.Fragment key={n.id ?? `${n.title}-${i}`}><NewsCard item={n} /></React.Fragment>)}
         </div>
       ) : (
       <div role="tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-2">
-        {q.isPending && [0, 1, 2].map((i) => <Skeleton key={i} className="h-40 w-full rounded-card" />)}
+        {q.isPending && [0, 1, 2].map((i) => <PostSkeleton key={i} />)}
 
         {q.isError && !items.length && (
-          <div className="rounded-card bg-surface p-6 text-center shadow-card">
+          <div className="rounded-card border border-line/70 bg-surface p-6 text-center">
             <p className="mb-3 text-[15px] text-ink">Couldn't load the feed</p>
             <button type="button" onClick={() => void q.refetch()} className="min-h-11 rounded-full bg-ink px-5 text-[15px] font-semibold text-white">Retry</button>
           </div>
         )}
 
         {q.isSuccess && items.length === 0 && (
-          <div className="rounded-card bg-surface shadow-card">
+          <div className="rounded-card border border-line/70 bg-surface">
             <EmptyState
               title={tab === 'following' ? 'No posts from people you follow' : topic ? `No posts in ${topicLabel(topic)} yet.` : course ? 'No posts for this course yet.' : 'Nothing here yet'}
               body={tab === 'following' ? 'Follow people to see their posts here.' : topic || course ? 'Ask the first question!' : 'Be the first to ask a question!'}
@@ -208,7 +216,7 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
         ))}
 
         <div ref={sentinel} aria-hidden className="h-1" />
-        {isFetchingNextPage && <Skeleton className="h-40 w-full rounded-card" />}
+        {isFetchingNextPage && <PostSkeleton />}
         {q.isError && items.length > 0 && (
           <button type="button" onClick={() => void fetchNextPage()} className="mx-auto block min-h-11 rounded-full border border-line px-5 text-[15px] font-semibold text-ink">Couldn't load more. Retry</button>
         )}

@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { UNREAD_KEY } from '../../hooks/useInboxBadge';
-import { composerState, groupByDay, mergeMessages, seenMessageId, type ChatMessage } from '../../lib/inbox';
-import { Bubble, Composer, Dock, useIsDesktop, useStickToBottom } from '../../components/inbox/thread';
+import { composerState, mergeMessages, type ChatMessage } from '../../lib/inbox';
+import { Composer, Dock, MessageList, ThreadBody, ThreadHeader, threadShell, useChatScroll, useIsDesktop, usePendingSend } from '../../components/inbox/thread';
 import { InboxService, type Conversation } from '../../services/inboxService';
 import { ReportSheet } from '../../components/communities/ReportSheet';
 import { Avatar } from '../../components/ui/Avatar';
@@ -31,12 +31,13 @@ function Conversation_({ id }: { id: string }) {
   const msgs = useQuery({ queryKey: ['inbox', 'messages', id], queryFn: () => InboxService.messages(id), refetchInterval: (q) => (q.state.status === 'error' ? false : 5000), refetchIntervalInBackground: false, retry: false, staleTime: 0 });
   const page = msgs.data;
   const c = page?.conversation;
+  const { pending, run: runSend } = usePendingSend();
   const all = useMemo(() => mergeMessages(older, page?.messages ?? []), [older, page]);
-  const days = useMemo(() => groupByDay(all), [all]);
+  const shown = useMemo(() => [...all, ...pending], [all, pending]);
   const { role, reason } = composerState(page?.requestStatus ?? 'accepted', page?.youStarted ?? true, page?.canSend ?? { ok: true });
   const lastId = all[all.length - 1]?.id;
-  const end = useStickToBottom(lastId, !!all[all.length - 1]?.mine);
-  const seenId = seenMessageId(all, page?.seenAt);
+  const last = shown[shown.length - 1];
+  const scroll = useChatScroll(shown[0]?.id, last?.id, !!last?.mine);
 
   useEffect(() => {
     if (!msgs.isSuccess) return;
@@ -46,13 +47,13 @@ function Conversation_({ id }: { id: string }) {
 
   const refresh = () => { void msgs.refetch(); void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY }); void qc.invalidateQueries({ queryKey: UNREAD_KEY }); };
   const send = useMutation({ mutationFn: (text: string) => InboxService.send(id, text) });
-  const onSend = async (text: string) => {
-    try { await send.mutateAsync(text); refresh(); return true; } catch (e) {
+  const onSend = (text: string) => runSend(text, async () => {
+    try { await send.mutateAsync(text); void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY }); await msgs.refetch(); return true; } catch (e) {
       if ((e as { data?: { injected?: boolean } }).data?.injected) refresh(); // the filter added a notice to the thread
       toast.error(errText(e));
       return false;
     }
-  };
+  });
 
   const loadOlder = async () => {
     setLoadingOlder(true);
@@ -79,64 +80,68 @@ function Conversation_({ id }: { id: string }) {
     onError: (e) => { toast.error(errText(e)); if (status(e) === 409) refresh(); },
   });
 
-  if (msgs.isLoading) return <div className="space-y-3 p-4"><Skeleton className="h-10 w-1/2" /><Skeleton className="h-16 w-2/3" /><Skeleton className="ml-auto h-12 w-1/2" /></div>;
+  if (msgs.isLoading) return <div className={threadShell}><div className="h-[60px] border-b border-line bg-surface" /><div className="flex-1 space-y-3 bg-canvas p-4"><Skeleton className="h-9 w-1/2 rounded-2xl" /><Skeleton className="h-14 w-2/3 rounded-2xl" /><Skeleton className="ml-auto h-9 w-1/2 rounded-2xl" /></div></div>;
   if (msgs.isError && status(msgs.error) !== 404) return <EmptyState title="Could not load this chat" body="Check your connection and try again." action={<Button onClick={() => void msgs.refetch()}>Try again</Button>} />;
   if (msgs.isError || !page) return <EmptyState title="This conversation isn't available" body="It may have been removed." action={<Link to="/inbox" className="font-semibold text-brand hover:underline">Back to inbox</Link>} />;
 
   const other = c?.other;
   const name = other?.displayName || 'Student';
+  const profile = other?.username ? `/u/${encodeURIComponent(other.username)}` : undefined;
   const items = [
-    { label: 'Block', danger: true, onSelect: () => { if (window.confirm(`Block ${name}? They won't be able to message you.`)) run.mutate('block'); } },
+    ...(profile ? [{ label: 'View profile', onSelect: () => navigate(profile) }] : []),
     { label: 'Report', onSelect: () => setReporting(true) },
+    { label: 'Block', danger: true, onSelect: () => { if (window.confirm(`Block ${name}? They won't be able to message you.`)) run.mutate('block'); } },
   ];
   const hasMore = olderMore ?? page.hasMore;
 
   return (
-    <div className="flex flex-col md:h-[calc(100vh-56px)]">
-      <header className="sticky top-14 z-10 border-b border-line bg-surface md:static">
-        <div className="flex items-center gap-2 px-2 py-2">
-          <Link to="/inbox" aria-label="Back to inbox" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand md:hidden"><ArrowLeft className="h-5 w-5" aria-hidden /></Link>
-          <Avatar src={other?.photoUrl} name={name} size="sm" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-semibold text-ink">{name}</p>
-            {other?.username && <Link to={`/u/${encodeURIComponent(other.username)}`} className="block truncate text-[13px] text-brand hover:underline">@{other.username}</Link>}
-          </div>
+    <div className={threadShell}>
+      <ThreadHeader
+        avatar={<Avatar src={other?.photoUrl} name={name} />}
+        title={name} subtitle={other?.username ? `@${other.username}` : undefined} to={profile}
+        actions={<>
           {page.kind === 'listing' && page.status === 'anonymous' && <Button size="sm" variant="secondary" loading={run.isPending && run.variables === 'share'} onClick={() => run.mutate('share')}>Share contact</Button>}
           <Menu label="Conversation options" items={items} />
-        </div>
-        {c?.listing && (
-          <Link to={listingHref(c.listing)} className="flex items-center gap-3 border-t border-line px-4 py-2 hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
-            {c.listing.photo && <img src={c.listing.photo} alt="" className="h-10 w-10 rounded-md object-cover" />}
-            <span className="truncate text-[13px] text-ink">{c.listing.title ?? 'Listing'}</span>
-          </Link>
-        )}
-      </header>
+        </>}
+      />
+      {c?.listing && (
+        <Link to={listingHref(c.listing)} className="flex shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-2 hover:bg-canvas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
+          {c.listing.photo && <img src={c.listing.photo} alt="" className="h-9 w-9 rounded-md object-cover" />}
+          <span className="min-w-0 flex-1 truncate text-[13px] text-ink"><span className="text-ink-muted">About </span>{c.listing.title ?? 'Listing'}</span>
+        </Link>
+      )}
 
-      <div className="flex-1 space-y-3 px-4 py-3 pb-36 md:overflow-y-auto md:pb-3">
+      <ThreadBody scroll={scroll}>
+        {hasMore
+          ? <div className="flex justify-center py-1"><Button size="sm" variant="ghost" loading={loadingOlder} onClick={() => void loadOlder()}>Load earlier messages</Button></div>
+          : (
+            // start of the chat: who you are talking to, like Instagram
+            <div className="flex flex-col items-center gap-1 pb-4 pt-6 text-center">
+              <Avatar src={other?.photoUrl} name={name} size="lg" />
+              <p className="mt-1 text-[16px] font-semibold text-ink">{name}</p>
+              {other?.username && <p className="text-[13px] text-ink-muted">@{other.username}</p>}
+              {profile && <Link to={profile} className="mt-2 inline-flex min-h-8 items-center rounded-full bg-line/60 px-3.5 text-[13px] font-semibold text-ink hover:bg-line">View profile</Link>}
+            </div>
+          )}
         {(page.requestStatus === 'pending' || page.kind === 'listing') && (
-          <p role="note" className="rounded-card border border-line bg-brand-soft px-3 py-2 text-[13px] text-ink">Stay safe: never pay in advance or share OTPs, passwords or ID documents. Report anything that feels wrong.</p>
+          <p role="note" className="mx-auto mb-2 flex max-w-md items-start gap-2 rounded-xl bg-surface px-3 py-2 text-[12.5px] text-ink-muted">
+            <ShieldAlert className="mt-px h-4 w-4 shrink-0 text-brand" aria-hidden />Stay safe: never pay in advance or share OTPs, passwords or ID documents. Report anything that feels wrong.
+          </p>
         )}
-        {hasMore && <div className="flex justify-center"><Button size="sm" variant="ghost" loading={loadingOlder} onClick={() => void loadOlder()}>Load earlier messages</Button></div>}
-        {all.length === 0 && <p className="py-8 text-center text-[15px] text-ink-muted">Say hello to start the conversation.</p>}
-        {days.map((d) => (
-          <section key={d.key} aria-label={d.label}>
-            <p className="py-2 text-center text-[12px] font-semibold text-ink-muted">{d.label}</p>
-            <ul className="space-y-2">{d.items.map((m) => <Fragment key={m.id}><Bubble m={m} seen={m.id === seenId} /></Fragment>)}</ul>
-          </section>
-        ))}
-        <div ref={end} className="scroll-mb-40 md:scroll-mb-0" />
-      </div>
+        {shown.length === 0 && <p className="py-4 text-center text-[14px] text-ink-muted">No messages yet. Say hi 👋</p>}
+        <MessageList messages={shown} seenAt={page.seenAt} />
+      </ThreadBody>
 
       {role === 'receiver' ? (
-        <Dock desktop={desktop}>
-          <p className="mb-2 text-[13px] text-ink-muted">{name} wants to message you.</p>
+        <Dock>
+          <p className="mb-2 text-center text-[13px] text-ink-muted"><span className="font-semibold text-ink">{name}</span> wants to message you. They won't know you've seen it until you accept.</p>
           <div className="flex gap-2">
-            <Button className="flex-1" loading={run.isPending && run.variables === 'accept'} onClick={() => run.mutate('accept')}>Accept</Button>
+            <Button className="flex-1" variant="ghost" disabled={run.isPending} onClick={() => run.mutate('block')}><span className="text-danger">Block</span></Button>
             <Button className="flex-1" variant="secondary" disabled={run.isPending} onClick={() => run.mutate('decline')}>Decline</Button>
-            <Button className="flex-1 text-danger" variant="ghost" disabled={run.isPending} onClick={() => run.mutate('block')}>Block</Button>
+            <Button className="flex-1" loading={run.isPending && run.variables === 'accept'} onClick={() => run.mutate('accept')}>Accept</Button>
           </div>
         </Dock>
-      ) : <Composer onSend={onSend} sending={send.isPending} reason={reason} desktop={desktop} />}
+      ) : <Composer onSend={onSend} reason={reason} desktop={desktop} />}
       {reporting && <ReportSheet open onClose={() => setReporting(false)} itemType="user" itemId="" title="Report user" onSubmit={(reason, note) => InboxService.reportConversation(id, reason, note)} />}
     </div>
   );
@@ -146,7 +151,7 @@ export function ConversationPage() {
   const { id = '' } = useParams();
   return (
     <div className="md:grid md:grid-cols-[360px_1fr]">
-      <div className="hidden md:block"><InboxPage embedded /></div>
+      <div className="hidden md:block md:h-[calc(100dvh-56px)] md:overflow-y-auto"><InboxPage embedded /></div>
       <div className="min-w-0 border-line md:border-l"><Fragment key={id}><Conversation_ id={id} /></Fragment></div>
     </div>
   );

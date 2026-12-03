@@ -80,7 +80,7 @@ const FeedPage = lazy(() => import('./pages/FeedPage').then(m => ({ default: m.F
 
 // ── Components ────────────────────────────────────────────────────
 import { RouteTransition } from './components/RouteTransition';
-import { AppShell } from './components/shell/AppShell';
+import { AppShell, isChatThread } from './components/shell/AppShell';
 import { RightRail } from './components/shell/RightRail';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
 const EventsBrowsePage = lazy(() => import('./pages/events/EventsBrowsePage').then(m => ({ default: m.EventsBrowsePage })));
@@ -161,6 +161,14 @@ function AppContent() {
 
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Fetch the main tabs' code while the browser is idle, so the first tap on Home, Inbox or a post opens instantly.
+  useEffect(() => {
+    const warm = () => { void import('./pages/FeedPage'); void import('./pages/InboxPage'); void import('./pages/inbox/ConversationPage'); void import('./pages/PostPage'); };
+    const ric = (window as { requestIdleCallback?: (f: () => void) => number }).requestIdleCallback;
+    const t = ric ? ric(warm) : window.setTimeout(warm, 2500);
+    return () => { if (!ric) window.clearTimeout(t); };
+  }, []);
 
   // ── Filter / search state ──────────────────────────────────────
   const [searchQuery, setSearchQuery] = useState('');
@@ -314,7 +322,8 @@ function AppContent() {
       </Helmet>
 
       {/* Announcement banner */}
-      {!isFlipbookView && !isAuthPage && (
+      {/* a full-screen chat has no room for it */}
+      {!isFlipbookView && !isAuthPage && !isChatThread(location.pathname) && (
         <AnnouncementBanner
           siteSettings={siteSettings}
           dismissed={announcementDismissed}

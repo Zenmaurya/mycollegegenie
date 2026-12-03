@@ -18,8 +18,11 @@ export const useComposer = () => useContext(ComposerContext);
 /** Routes where the full-screen experience hides the bottom tab bar. */
 const NO_TAB_BAR = ['/login', '/signup', '/forgot-password', '/reset-password', '/onboarding'];
 
+/** An open chat (/inbox/:id or /inbox/g/:id) is full screen on phones, like WhatsApp: its own header, no app bars. */
+export const isChatThread = (pathname: string) => /^\/inbox\/(g\/)?[^/]+$/.test(pathname);
+
 export function isTabBarHidden(pathname: string): boolean {
-  return pathname.startsWith('/flipbook') || NO_TAB_BAR.includes(pathname);
+  return pathname.startsWith('/flipbook') || NO_TAB_BAR.includes(pathname) || isChatThread(pathname);
 }
 
 interface AppShellProps {
@@ -50,7 +53,7 @@ export function AppShell({ rightRail, children }: AppShellProps) {
 
   return (
     <ComposerContext.Provider value={ctx}>
-      {!isFlipbook && <TopBar />}
+      {!isFlipbook && (isChatThread(pathname) ? <div className="hidden md:contents"><TopBar /></div> : <TopBar />)}
       <div className="mx-auto flex w-full max-w-[1320px] flex-grow">
         {!isFlipbook && <LeftNav />}
         <main className={`flex min-w-0 flex-1 flex-col ${hideTabBar ? '' : 'pb-[calc(64px+env(safe-area-inset-bottom,0px))] md:pb-0'}`}>

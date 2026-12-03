@@ -34,7 +34,7 @@ export function PickCollegeCard() {
   if (!shouldShowCollegeCard(appUser, dismissed)) return null;
   return (
     <>
-      <div className="flex items-start gap-3 rounded-card bg-surface p-4 shadow-card">
+      <div className="flex items-start gap-3 rounded-card border border-line/70 bg-surface p-4">
         <GraduationCap className="mt-0.5 h-6 w-6 shrink-0 text-brand" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="text-[17px] font-bold text-ink">Pick your college</p>

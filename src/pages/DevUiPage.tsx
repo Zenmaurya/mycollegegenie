@@ -10,6 +10,39 @@ import { Menu } from '../components/ui/Menu';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Composer, MessageList, ThreadBody, ThreadHeader, useChatScroll, usePendingSend } from '../components/inbox/thread';
+import type { ChatMessage } from '../lib/inbox';
+
+const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+const DEMO: ChatMessage[] = [
+  { id: '1', mine: false, content: 'Hey! Is the room near North Campus still available?', is_system: 0, created_at: ago(60 * 26), senderName: 'Riya' },
+  { id: '2', mine: true, content: 'Yes it is 🙂', is_system: 0, created_at: ago(60 * 25) },
+  { id: '3', mine: true, content: 'Rent is 9k, includes wifi. Photos here: https://mycollegegenie.com/stays', is_system: 0, created_at: ago(60 * 25 - 1) },
+  { id: 's', mine: false, content: 'System: Riya shared their contact', is_system: 1, created_at: ago(40) },
+  { id: '4', mine: false, content: 'Perfect, can I visit tomorrow evening?', is_system: 0, created_at: ago(30), senderName: 'Riya' },
+  { id: '5', mine: false, content: 'Around 6?', is_system: 0, created_at: ago(29), senderName: 'Riya' },
+  { id: '6', mine: true, content: '👍', is_system: 0, created_at: ago(20) },
+  { id: '7', mine: true, content: 'Sure, see you at 6. I will share the exact location in the morning.', is_system: 0, created_at: ago(5) },
+];
+
+function ChatDemo({ group }: { group?: boolean }) {
+  const [msgs, setMsgs] = useState(DEMO);
+  const { pending, run } = usePendingSend();
+  const shown = [...msgs, ...pending];
+  const scroll = useChatScroll(shown[0]?.id, shown[shown.length - 1]?.id, !!shown[shown.length - 1]?.mine);
+  const send = (text: string) => run(text, async () => {
+    await new Promise((r) => setTimeout(r, 900));
+    setMsgs((m) => [...m, { id: String(Date.now()), mine: true, content: text, is_system: 0, created_at: new Date().toISOString() }]);
+    return true;
+  });
+  return (
+    <div className="flex h-[560px] flex-col overflow-hidden rounded-card border border-line">
+      <ThreadHeader avatar={<Avatar name="Riya Sharma" />} title={group ? 'Hostel B wing' : 'Riya Sharma'} subtitle={group ? 'You, Riya, Aman' : '@riya'} actions={<Menu label="Options" items={[{ label: 'Report', onSelect: () => {} }]} />} />
+      <ThreadBody scroll={scroll}><MessageList messages={shown} seenAt={ago(10)} group={group} /></ThreadBody>
+      <Composer onSend={send} reason={null} desktop />
+    </div>
+  );
+}
 
 // Dev-only component catalogue (route registered only when import.meta.env.DEV).
 export function DevUiPage() {
@@ -22,6 +55,7 @@ export function DevUiPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 bg-surface p-4">
+      <section><h2 className="mb-2 font-semibold">Chat</h2><div className="grid gap-4 md:grid-cols-2"><ChatDemo /><ChatDemo group /></div></section>
       <h1 className="text-2xl font-bold text-ink">Genie UI</h1>
 
       <section className="space-y-3">

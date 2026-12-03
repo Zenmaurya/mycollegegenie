@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { chatRows, matchesQuery, seenMessageId, formatTimeShort, groupByDay, notificationHref, composerState, mergeMessages, WAIT_REASON, type ChatMessage } from './inbox';
+import { clusterPos, isEmojiOnly, linkParts, chatRows, matchesQuery, seenMessageId, formatTimeShort, groupByDay, notificationHref, composerState, mergeMessages, WAIT_REASON, type ChatMessage } from './inbox';
 
 const NOW = new Date(2026, 10, 22, 15, 30); // 22 Nov 2026, local time
 const at = (y: number, mo: number, d: number, h = 12, mi = 0) => new Date(y, mo, d, h, mi).toISOString();
@@ -92,4 +92,27 @@ test('seenMessageId labels only my newest message once they have read it', () =>
 
 test('group notifications open the group', () => {
   assert.strictEqual(notificationHref({ type: 'group_added', itemType: 'group', itemId: 'g1' }), '/inbox/g/g1');
+});
+
+test('clusterPos joins messages from one sender within 5 minutes', () => {
+  const list = [msg('a', true, at(2026, 10, 22, 10, 0)), msg('b', true, at(2026, 10, 22, 10, 2)), msg('c', false, at(2026, 10, 22, 10, 3)), msg('d', true, at(2026, 10, 22, 10, 30)), msg('s', true, at(2026, 10, 22, 10, 31), 1)];
+  assert.deepStrictEqual(clusterPos(list, 0), { top: false, bottom: true });
+  assert.deepStrictEqual(clusterPos(list, 1), { top: true, bottom: false });
+  assert.deepStrictEqual(clusterPos(list, 2), { top: false, bottom: false });
+  assert.deepStrictEqual(clusterPos(list, 3), { top: false, bottom: false }); // 27 min gap, then a system line
+});
+
+test('isEmojiOnly: up to 3 emoji, nothing else', () => {
+  assert.strictEqual(isEmojiOnly('😂'), true);
+  assert.strictEqual(isEmojiOnly('👍🏽 ❤️'), true);
+  assert.strictEqual(isEmojiOnly('👨‍👩‍👧'), true);
+  assert.strictEqual(isEmojiOnly('😂😂😂😂'), false);
+  assert.strictEqual(isEmojiOnly('ok 👍'), false);
+  assert.strictEqual(isEmojiOnly('123'), false);
+  assert.strictEqual(isEmojiOnly(''), false);
+});
+
+test('linkParts finds http(s) links and leaves trailing punctuation out', () => {
+  assert.deepStrictEqual(linkParts('see https://a.com/x?y=1. ok'), [{ text: 'see ' }, { text: 'https://a.com/x?y=1', href: 'https://a.com/x?y=1' }, { text: '. ok' }]);
+  assert.deepStrictEqual(linkParts('javascript:alert(1)'), [{ text: 'javascript:alert(1)' }]);
 });
