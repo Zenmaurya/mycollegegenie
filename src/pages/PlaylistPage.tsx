@@ -132,7 +132,6 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({
         <title>College Course YouTube Playlists &amp; Video Lectures | MyCollegeGenie</title>
         <meta name="description" content="Curated YouTube playlists for college courses. Study smarter with hand-picked video lectures for all your university programmes." />
         <meta name="keywords" content="College YouTube lectures, University video lectures, course playlist, University online study" />
-        <link rel="canonical" href="https://mycollegegenie.in/playlists" />
       </Helmet>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

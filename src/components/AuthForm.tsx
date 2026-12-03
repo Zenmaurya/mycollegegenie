@@ -375,7 +375,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
                 }`}>
                   {signupStep > s ? <Check className="w-4 h-4" strokeWidth={3} /> : s}
                 </div>
-                <span className={`text-[11px] font-black uppercase tracking-widest ${signupStep === s ? 'text-[#5636A7]' : 'text-gray-400'}`}>
+                <span className={`text-[11px] font-black uppercase tracking-widest ${signupStep === s ? 'text-purple-700' : 'text-gray-400'}`}>
                   {s === 1 ? 'Account' : 'Profile'}
                 </span>
                 {s < 2 && <div className={`h-1 w-8 rounded-full ${signupStep > 1 ? 'bg-[#5636A7]' : 'bg-gray-100'}`} />}
@@ -385,7 +385,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         )}
 
         {/* ── Removed logo from here as it's now displayed on the left panel ── */}
-        <h2 className="text-2xl sm:text-3xl font-black text-[#2B2859] tracking-tight leading-tight mb-2">
+        <h2 className="text-2xl sm:text-3xl font-black text-ink tracking-tight leading-tight mb-2">
           {mode === 'login'
             ? 'Welcome Back!'
             : signupStep === 1
@@ -508,7 +508,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
               <div className="flex justify-end">
                 <Link
                   to="/forgot-password"
-                  className="text-[11px] text-purple-700 hover:text-purple-800 font-semibold hover:underline transition-colors"
+                  className="inline-flex min-h-11 items-center text-sm text-purple-700 hover:text-purple-800 font-semibold hover:underline transition-colors"
                 >
                   Forgot Password?
                 </Link>
@@ -609,7 +609,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
                   onClick={() => setRole('user')}
                   className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[12px] font-bold transition-all ${
                     role === 'user' 
-                      ? 'bg-white text-[#5636A7] shadow-sm ring-1 ring-gray-900/5' 
+                      ? 'bg-white text-purple-700 shadow-sm ring-1 ring-gray-900/5' 
                       : 'text-gray-500 hover:text-gray-700'
                   }`}
                 >
@@ -620,7 +620,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
                   onClick={() => setRole('faculty')}
                   className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[12px] font-bold transition-all ${
                     role === 'faculty' 
-                      ? 'bg-white text-[#5636A7] shadow-sm ring-1 ring-gray-900/5' 
+                      ? 'bg-white text-purple-700 shadow-sm ring-1 ring-gray-900/5' 
                       : 'text-gray-500 hover:text-gray-700'
                   }`}
                 >
@@ -720,11 +720,11 @@ export const AuthForm: React.FC<AuthFormProps> = ({
           )}
 
           {/* ── Terms notice ── */}
-          <p className="text-[11px] text-gray-400 leading-relaxed text-center mt-1 mb-2">
+          <p className="text-xs text-ink-muted leading-relaxed text-center mt-1 mb-2">
             By {mode === 'login' ? 'logging in' : 'signing up'}, you agree to our{' '}
-            <Link to="/terms" className="text-[#5636A7] hover:underline font-bold">Terms</Link>{' '}
+            <Link to="/terms" className="text-purple-700 hover:underline font-bold">Terms</Link>{' '}
             and{' '}
-            <Link to="/privacy" className="text-[#5636A7] hover:underline font-bold">Privacy Policy</Link>.
+            <Link to="/privacy" className="text-purple-700 hover:underline font-bold">Privacy Policy</Link>.
           </p>
 
           {/* ── CTA buttons ── */}
@@ -767,7 +767,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         <button
           type="button"
           onClick={() => switchMode(mode === 'signup' ? 'login' : 'signup')}
-          className="text-[#5636A7] font-black hover:underline focus:outline-none ml-1"
+          className="text-purple-700 font-black hover:underline focus:outline-none ml-1"
         >
           {mode === 'signup' ? 'Login' : 'Sign Up'}
         </button>

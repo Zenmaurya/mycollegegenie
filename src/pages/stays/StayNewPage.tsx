@@ -208,7 +208,7 @@ function Wizard({ initial, editId }: { initial: StayDraft; editId?: string }) {
 
   return (
     <div className="mx-auto max-w-xl space-y-4 p-4">
-      <Helmet><title>{editId ? 'Edit your place' : 'List your place'} | MyCollegeGenie</title></Helmet>
+      <Helmet><title>{`${editId ? 'Edit your place' : 'List your place'} | MyCollegeGenie`}</title></Helmet>
       <h1 className="text-[22px] font-bold text-ink">{editId ? 'Edit your place' : 'List your place'}</h1>
       <div>
         <p className="text-[13px] font-semibold text-ink-muted">Step {step + 1} of {WIZARD_STEPS.length}: {WIZARD_STEPS[step]}</p>

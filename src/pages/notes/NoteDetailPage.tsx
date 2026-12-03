@@ -103,7 +103,7 @@ export function NoteDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-4 pb-40 md:pb-4">
-      <Helmet><title>{note.title} | MyCollegeGenie</title></Helmet>
+      <Helmet><title>{`${note.title} | MyCollegeGenie`}</title></Helmet>
       <header className="space-y-1">
         {crumbs && <p className="text-[13px] text-ink-muted">{crumbs}</p>}
         <h1 className="text-[22px] font-bold leading-tight text-ink">{note.title}</h1>

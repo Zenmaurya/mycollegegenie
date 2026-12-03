@@ -28,6 +28,7 @@ import {
 } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
+import { Helmet } from 'react-helmet-async';
 
 // ── Contexts ──────────────────────────────────────────────────────
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -98,6 +99,7 @@ import { getNews } from './services/newsService';
 import { fetchWithAuth } from './lib/apiClient';
 import { config } from './lib/config';
 import { legacyBrowseToNotes } from './lib/notes';
+import { canonicalUrl } from './lib/seo';
 
 function ForumPostRedirect() {
   const { postId } = useParams();
@@ -182,8 +184,10 @@ function AppContent() {
 
   // ── Fetch news + site settings once ───────────────────────────
   const hasFetchedNews = useRef(false);
+  // only home (feed + right rail) and /news read the news list: other pages skip the 200-item download
+  const needsNews = location.pathname === '/' || location.pathname.startsWith('/news');
   useEffect(() => {
-    if (hasFetchedNews.current) return;
+    if (!needsNews || hasFetchedNews.current) return;
     hasFetchedNews.current = true;
 
     const fetchNews = async () => {
@@ -209,6 +213,10 @@ function AppContent() {
       finally { setIsNewsLoading(false); }
     };
 
+    fetchNews();
+  }, [needsNews]);
+
+  useEffect(() => {
     const fetchSettings = async () => {
       try {
         // Public endpoint — no auth needed
@@ -219,8 +227,6 @@ function AppContent() {
         }
       } catch (err) { console.error('[App] Failed to fetch settings:', err); }
     };
-
-    fetchNews();
     fetchSettings();
   }, []);
 
@@ -301,6 +307,11 @@ function AppContent() {
   return (
     <div className="min-h-screen bg-canvas text-ink font-sans selection:bg-indigo-100 selection:text-indigo-900 flex flex-col">
       <Toaster position="top-center" expand={false} richColors />
+      {/* Each page is its own canonical URL (query strings dropped), so search engines index posts and notes separately */}
+      <Helmet>
+        <link rel="canonical" href={canonicalUrl(location.pathname)} />
+        <meta property="og:url" content={canonicalUrl(location.pathname)} />
+      </Helmet>
 
       {/* Announcement banner */}
       {!isFlipbookView && !isAuthPage && (

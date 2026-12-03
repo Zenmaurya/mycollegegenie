@@ -101,7 +101,7 @@ export function StayDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-4 pb-40 md:pb-4">
-      <Helmet><title>{stay.title} | MyCollegeGenie</title></Helmet>
+      <Helmet><title>{`${stay.title} | MyCollegeGenie`}</title></Helmet>
       {isMine && (stay.isHidden || !stay.isApproved) && (
         <p role="status" className="rounded-sm border border-line bg-surface p-3 text-[15px] font-semibold text-ink">{stay.isHidden ? 'Hidden by moderators' : 'In review — not public yet'}</p>
       )}

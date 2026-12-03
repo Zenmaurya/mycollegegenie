@@ -203,9 +203,7 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
         <title>{selectedNews ? `${selectedNews.title} | MyCollegeGenie` : 'Latest College News, Notices & Updates | MyCollegeGenie'}</title>
         <meta name="description" content={selectedNews ? selectedNews.summary : 'Stay updated with the latest official college notices, exam date sheets, university news, and campus announcements in one place.'} />
         <meta name="keywords" content="college official notices, university exam updates, latest campus news, date sheet release, university announcements" />
-        <link rel="canonical" href="https://mycollegegenie.in/news" />
         <meta property="og:type" content="article" />
-        <meta property="og:url" content="https://mycollegegenie.in/news" />
         <meta property="og:title" content={selectedNews ? selectedNews.title : 'Latest College News, Notices & Updates | MyCollegeGenie'} />
         <meta property="og:description" content={selectedNews ? selectedNews.summary : 'Stay updated with the latest official college notices, exam date sheets, university news, and campus announcements in one place.'} />
         <meta property="og:image" content={selectedNews ? `https://picsum.photos/seed/${selectedNews.title}/1200/630` : 'https://mycollegegenie.in/og-image.png'} />

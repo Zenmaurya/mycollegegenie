@@ -169,7 +169,7 @@ export function ExchangeItemPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-4 pb-40 md:pb-4">
-      <Helmet><title>{item.title} | MyCollegeGenie</title></Helmet>
+      <Helmet><title>{`${item.title} | MyCollegeGenie`}</title></Helmet>
       {sold && <p role="status" className="rounded-sm border border-line bg-surface p-3 text-[15px] font-semibold text-ink">Sold. This item is no longer available.</p>}
       {deleted && <p role="status" className="rounded-sm border border-line bg-surface p-3 text-[15px] font-semibold text-ink">You deleted this listing.</p>}
       {item.isHidden && !deleted && (item.isMine || isStaff) && <p role="status" className="rounded-sm border border-line bg-surface p-3 text-[15px] font-semibold text-ink">Hidden by moderators</p>}

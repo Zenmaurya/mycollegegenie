@@ -108,7 +108,6 @@ export function JobsBrowsePage() {
       <Helmet>
         <title>Internships, Jobs & Referrals | MyCollegeGenie</title>
         <meta name="description" content="Internships, jobs and employee referrals for Delhi University students." />
-        <link rel="canonical" href="https://mycollegegenie.in/jobs" />
       </Helmet>
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-[22px] font-bold text-ink">Internships & Jobs</h1>

@@ -52,12 +52,10 @@
          it immediately, before React renders. Reduces LCP from ~6s to ~2-3s -->
     <link rel="preload" as="image" href="/hero-students.webp" fetchpriority="high" />
 
-    <!-- ── Canonical ─────────────────────────────────────────────── -->
-    <link rel="canonical" href="https://mycollegegenie.in/" />
+    <!-- Canonical and og:url are set per page in App.tsx: a fixed one here would point every page at the homepage -->
 
     <!-- ── Open Graph ─────────────────────────────────────────────── -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://mycollegegenie.in/" />
     <meta property="og:site_name" content="MyCollegeGenie" />
     <meta property="og:title" content="MyCollegeGenie — India's Biggest Student Platform" />
     <meta property="og:description" content="A complete ecosystem connecting every college and every student. Access notes, PYQs, PGs, events, and a massive community for all your college needs." />

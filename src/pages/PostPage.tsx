@@ -165,7 +165,7 @@ export function PostPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl gap-6 px-0 md:px-4">
       <Helmet>
-        <title>{post.title} | MyCollegeGenie</title>
+        <title>{`${post.title} | MyCollegeGenie`}</title>
         <meta name="description" content={post.content.substring(0, 150)} />
       </Helmet>
       <div className="min-w-0 flex-1">

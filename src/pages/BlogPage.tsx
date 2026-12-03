@@ -224,12 +224,10 @@ export function BlogPage() {
           <title>{`${activePost.seo.title} | MyCollegeGenie`}</title>
           <meta name="description" content={activePost.seo.description} />
           <meta name="keywords" content={activePost.seo.keywords.join(', ')} />
-          <link rel="canonical" href={shareUrl} />
 
-          {/* Open Graph / Facebook */}
+          {/* Open Graph / Facebook (canonical and og:url come from App.tsx) */}
           <meta property="og:type" content="article" />
           <meta property="og:site_name" content="MyCollegeGenie" />
-          <meta property="og:url" content={shareUrl} />
           <meta property="og:title" content={`${activePost.title} | MyCollegeGenie Blog`} />
           <meta property="og:description" content={activePost.seo.description} />
           <meta property="og:image" content={activePost.coverImage} />
@@ -649,11 +647,8 @@ export function BlogPage() {
           name="keywords"
           content="college blog, off-campus placement tips, semester exam strategy, engineering student roadmap, find pg tips, college student hacks, MyCollegeGenie"
         />
-        <link rel="canonical" href="https://mycollegegenie.in/blog" />
-
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="MyCollegeGenie" />
-        <meta property="og:url" content="https://mycollegegenie.in/blog" />
         <meta property="og:title" content="Student Life, Career & Tech Blog | MyCollegeGenie" />
         <meta
           property="og:description"

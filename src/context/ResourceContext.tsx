@@ -9,6 +9,7 @@
  */
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
+import { useLocation } from 'react-router-dom';
 import { getResources } from '../services/resourceService';
 import { fetchWithAuth } from '../lib/apiClient';
 import type { Resource } from '../types';
@@ -83,10 +84,11 @@ export function ResourceProvider({ children }: { children: React.ReactNode }) {
     }
   }, [appUser?.role]);
 
-  // Fetch resources whenever admin status changes (or on mount)
+  // Only /playlists reads the full list; fetching it on every page slowed every first load
+  const needsList = useLocation().pathname.startsWith('/playlists');
   useEffect(() => {
-    refetchResources();
-  }, [refetchResources]);
+    if (needsList) refetchResources();
+  }, [needsList, refetchResources]);
 
   // Fetch saved resource IDs whenever the user logs in or out
   useEffect(() => {

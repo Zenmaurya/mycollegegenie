@@ -187,7 +187,7 @@ function Wizard({ initial, presetSlug }: { initial?: EventDetail; presetSlug?: s
 
   return (
     <div className={wrap}>
-      <Helmet><title>{initial ? 'Edit event' : 'Submit an event'} | MyCollegeGenie</title></Helmet>
+      <Helmet><title>{`${initial ? 'Edit event' : 'Submit an event'} | MyCollegeGenie`}</title></Helmet>
       <h1 className="text-[22px] font-bold text-ink">{initial ? 'Edit event' : 'Submit an event'}</h1>
       <form onSubmit={next} noValidate className={box}>
         <h2 ref={heading} tabIndex={-1} className="text-[17px] font-bold text-ink">{`Step ${step - first + 1} of ${STEPS.length - first}: ${STEPS[step]}`}</h2>
