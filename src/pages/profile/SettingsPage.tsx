@@ -6,10 +6,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   User, Mail, Save, Loader2, LogOut, 
   ShieldCheck, Check, Package, HelpCircle, 
-  ChevronRight, ExternalLink, Folder, Ban
+  ChevronRight, ExternalLink, Folder, Ban, Camera, ImagePlus, Smile, Trash2
 } from 'lucide-react';
 import { supabase, logout } from '../../supabase';
-import { getUserProfile, updateUserProfile } from '../../services/userService';
+import { getUserProfile, updateUserProfile, uploadAvatar } from '../../services/userService';
+import { isSupportedImageType } from '../../lib/compressImage';
+import { AvatarCropper } from '../../components/profile/AvatarCropper';
 import { ProfileService } from '../../services/profileService';
 import { useAuth } from '../../context/AuthContext';
 import { Segmented } from '../../components/ui/Segmented';
@@ -34,6 +36,8 @@ const AVATAR_CATEGORIES = [
 const labelCls = 'block text-sm font-medium text-ink';
 const inputCls = 'min-h-11 w-full rounded-xl border border-line bg-surface px-4 text-base text-ink outline-none transition-colors placeholder:text-ink-muted focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:bg-canvas disabled:text-ink-muted sm:text-[15px]';
 
+const photoBtn = 'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand';
+
 const MENU_ITEMS = [
   { id: 'profile', label: 'Profile Settings', icon: User },
   { id: 'exchange', label: 'Campus Exchange', icon: Package },
@@ -53,6 +57,34 @@ export const SettingsPage: React.FC = () => {
   const [selectedAvatar, setSelectedAvatar] = useState(''); // stores 'avatar:id' or Cloudinary URL
   const [avatarTab, setAvatarTab] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // real photo: pick -> crop -> upload (saved at once by the server, so it doesn't wait for Save)
+  const photoInput = React.useRef<HTMLInputElement>(null);
+  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const pickPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    if (!isSupportedImageType(f.type)) { toast.error('Choose a JPG, PNG or WebP photo'); return; }
+    if (f.size > 20 * 1024 * 1024) { toast.error('That photo is over 20 MB'); return; }
+    setCropFile(f);
+  };
+  const savePhoto = async (blob: Blob) => {
+    setUploadingPhoto(true);
+    try {
+      const url = await uploadAvatar(blob);
+      setSelectedAvatar(url);
+      setProfile((p) => (p ? { ...p, photo_url: url } : p));
+      setCropFile(null); setPickerOpen(false);
+      void refreshAppUser();
+      toast.success('Profile photo updated');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Photo upload failed');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+  const hasPhoto = !!selectedAvatar && !resolveAvatar(selectedAvatar);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -237,7 +269,10 @@ export const SettingsPage: React.FC = () => {
 
                   {/* 1. Avatar: its choice is saved with the Save button below */}
                   <div>
-                    <div className="flex items-center gap-4 rounded-2xl bg-canvas p-4">
+                    <div className="rounded-2xl bg-canvas p-4">
+                    <div className="flex items-center gap-4">
+                      <button type="button" onClick={() => photoInput.current?.click()} aria-label="Upload a new profile photo"
+                        className="relative shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                       {(() => {
                         const av = resolveAvatar(selectedAvatar);
                         return av
@@ -246,17 +281,25 @@ export const SettingsPage: React.FC = () => {
                             ? <img src={selectedAvatar} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
                             : <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xl font-bold text-brand-hover">{getInitials(displayName || 'S')}</span>;
                       })()}
+                        <span className="absolute -bottom-0.5 -right-0.5 grid h-6 w-6 place-items-center rounded-full border-2 border-canvas bg-ink text-surface" aria-hidden><Camera className="h-3 w-3" /></span>
+                      </button>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold text-ink">{displayName || 'Your name'}</p>
                         {profile?.username
                           ? <Link to={`/u/${profile.username}`} className="text-sm text-brand hover:underline">@{profile.username} · View profile</Link>
                           : <p className="text-sm text-ink-muted">Pick a username below</p>}
                       </div>
-                      <button type="button" onClick={() => setPickerOpen((o) => !o)} aria-expanded={pickerOpen} aria-controls="avatar-picker"
-                        className="min-h-11 shrink-0 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">
-                        {pickerOpen ? 'Done' : 'Change avatar'}
-                      </button>
                     </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => photoInput.current?.click()} className={photoBtn}><ImagePlus className="h-4 w-4" aria-hidden />Upload photo</button>
+                      <button type="button" onClick={() => setPickerOpen((o) => !o)} aria-expanded={pickerOpen} aria-controls="avatar-picker" className={photoBtn}>
+                        <Smile className="h-4 w-4" aria-hidden />{pickerOpen ? 'Hide avatars' : 'Choose avatar'}
+                      </button>
+                      {hasPhoto && <button type="button" onClick={() => setSelectedAvatar('avatar:student')} className={`${photoBtn} text-ink-muted`}><Trash2 className="h-4 w-4" aria-hidden />Remove photo</button>}
+                    </div>
+                    <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={pickPhoto} />
+                    </div>
+                    <AvatarCropper file={cropFile} busy={uploadingPhoto} onCancel={() => setCropFile(null)} onSave={(b) => void savePhoto(b)} />
                     {pickerOpen && (
                       <div id="avatar-picker" className="mt-4">
                         <div role="tablist" aria-label="Avatar style" className="mb-3 flex gap-2 overflow-x-auto pb-1 scrollbar-hide">

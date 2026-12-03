@@ -1,4 +1,15 @@
-import { fetchWithAuth, safeJsonParse } from '../lib/apiClient';
+import { fetchWithAuth, safeJsonParse, getFreshToken } from '../lib/apiClient';
+import { config } from '../lib/config';
+
+/** Uploads a cropped profile photo; the server stores it and sets photo_url. Returns the new URL. */
+export const uploadAvatar = async (photo: Blob): Promise<string> => {
+  const token = await getFreshToken();
+  const body = new FormData();
+  body.append('photo', photo, photo.type === 'image/webp' ? 'avatar.webp' : 'avatar.jpg');
+  const res = await fetch(`${config.apiUrl}/api/users/me/avatar`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || 'Photo upload failed');
+  return (await res.json()).url;
+};
 /**
  * userService.ts — Backend API version (MySQL/Express + Supabase Auth)
  * Replaces Firebase Firestore with Express REST API.

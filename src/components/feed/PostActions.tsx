@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowBigDown, ArrowBigUp, MessageCircle, Repeat2, Share2 } from 'lucide-react';
+import { MessageCircle, Repeat2, Share2, Sparkles, Wind } from 'lucide-react';
 
 // One compact pill per action, same height and spacing everywhere (feed cards and the post page).
 const pill = 'inline-flex h-8 items-center gap-1.5 rounded-full bg-line/60 px-3 text-[12px] font-semibold tabular-nums text-ink transition-colors hover:bg-line focus-visible:outline-2 focus-visible:outline-brand';
@@ -20,14 +20,17 @@ export function PostActions({ sparks, sparked, poofed, commentCount, onSpark, on
 
   return (
     <div className="mt-2.5 flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-      <div role="group" aria-label="Vote"
-        className={`inline-flex h-8 items-center rounded-full text-[12px] font-semibold tabular-nums transition-colors ${sparked ? 'bg-brand text-white' : 'bg-line/60 text-ink'}`}>
-        <button type="button" onClick={onSpark} aria-pressed={sparked} aria-label="Spark (upvote)" title="Spark" className={voteBtn}>
-          <ArrowBigUp className={`${icon} ${sparked ? 'fill-current' : ''}`} aria-hidden />
+      {/* MCG's own reaction: Spark (with count) and a private Poof, not an up/down arrow pair */}
+      <div role="group" aria-label="React" className="inline-flex h-8 items-center rounded-full bg-line/60 text-[12px] font-semibold tabular-nums text-ink">
+        <button type="button" onClick={onSpark} aria-pressed={sparked} aria-label={`Spark, ${sparks} ${sparks === 1 ? 'spark' : 'sparks'}`} title="Spark: useful"
+          className={`inline-flex h-8 items-center gap-1.5 rounded-full pl-3 pr-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-brand ${sparked ? 'bg-brand-soft text-brand' : 'hover:bg-line'}`}>
+          <Sparkles key={sparked ? 'on' : 'off'} className={`${icon} ${sparked ? 'mcg-pop fill-current' : ''}`} aria-hidden />
+          {sparks}<span className="hidden min-[400px]:inline">Spark</span>
         </button>
-        <span className="min-w-[1.5ch] text-center" aria-label={`${sparks} ${sparks === 1 ? 'spark' : 'sparks'}`}>{sparks}</span>
-        <button type="button" onClick={onPoof} aria-pressed={poofed} aria-label="Poof (not useful)" title="Poof: not useful" className={voteBtn}>
-          <ArrowBigDown className={`${icon} ${poofed ? 'fill-current' : ''}`} aria-hidden />
+        <span className="h-4 w-px bg-ink-muted/30" aria-hidden />
+        <button type="button" onClick={onPoof} aria-pressed={poofed} aria-label="Poof (not useful)" title="Poof: not useful, only lowers ranking"
+          className={`${voteBtn} ${poofed ? 'text-brand' : 'text-ink-muted'}`}>
+          <Wind className={icon} aria-hidden />
         </button>
       </div>
       {commentHref
