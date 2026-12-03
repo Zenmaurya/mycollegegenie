@@ -14,7 +14,8 @@ const RUN: Record<Action, (id: string) => Promise<unknown>> = {
 };
 
 /** Connect/Requested/Accept/Connected plus Follow/Following. Updates at once and rolls back on error. Logged-out visitors go to login. */
-export function RelationButtons({ userId, relation, compact }: { userId: string; relation: Relation; compact?: boolean }) {
+/** single: only the Connect-state button (dense lists such as feed suggestions); Follow stays on the profile */
+export function RelationButtons({ userId, relation, compact, single }: { userId: string; relation: Relation; compact?: boolean; single?: boolean }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -49,8 +50,8 @@ export function RelationButtons({ userId, relation, compact }: { userId: string;
   return (
     <div className="flex flex-wrap gap-2">
       <Button size={size} variant={connect.action === 'connect' || connect.action === 'accept' ? 'primary' : 'secondary'} disabled={busy} onClick={() => void run(connect.action)}>{connect.label}</Button>
-      {rel.connection === 'incoming' && <Button size={size} variant="ghost" disabled={busy} onClick={() => void run('ignore')}>Ignore</Button>}
-      <Button size={size} variant="secondary" disabled={busy} aria-pressed={rel.following} onClick={() => void run(follow.action)}>{follow.label}</Button>
+      {!single && rel.connection === 'incoming' && <Button size={size} variant="ghost" disabled={busy} onClick={() => void run('ignore')}>Ignore</Button>}
+      {!single && <Button size={size} variant="secondary" disabled={busy} aria-pressed={rel.following} onClick={() => void run(follow.action)}>{follow.label}</Button>}
     </div>
   );
 }

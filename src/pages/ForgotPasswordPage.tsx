@@ -51,8 +51,6 @@ export function ForgotPasswordPage() {
         </Link>
 
         <div className="bg-white/60 backdrop-blur-md rounded-[2rem] shadow-xl shadow-purple-900/8 border border-gray-100 overflow-hidden">
-          {/* Gradient top bar */}
-          <div className="h-1.5 bg-gradient-to-r from-purple-600 via-indigo-500 to-violet-600" />
 
           <div className="p-7 sm:p-9">
             {/* Icon + Heading */}

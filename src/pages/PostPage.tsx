@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowBigDown, ArrowBigUp, ArrowLeft, MessageCircle, Share2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { PostActions } from '../components/feed/PostActions';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { ForumService } from '../services/forumService';
@@ -153,13 +154,11 @@ export function PostPage() {
   if (isError) return <div className="mx-auto w-full max-w-2xl"><EmptyState title="Couldn't load this post" body="Check your connection and try again." action={<Button onClick={() => refetch()}>Retry</Button>} /></div>;
   if (!post) return <div className="mx-auto w-full max-w-2xl"><EmptyState title="Post not found" body="It may have been deleted." action={<Link to="/" className="font-semibold text-brand">Back to Home</Link>} /></div>;
 
-  const score = post.upvotes.length - post.downvotes.length;
   const row = (n: CommentNode, isBest = false) => (
     <CommentItem key={n.id} node={n} uid={uid} isBest={isBest} canMarkBest={canMarkBest(uid, post.authorId, n.depth)} canDelete={canDelete}
       onVote={voteComment} onReply={(c) => { if (requireLogin('Log in to reply')) setReplyTo(c); }}
       onMarkBest={(c) => bestMut.mutate(c ? c.id : null)} onDelete={(c) => setConfirm({ kind: 'comment', node: c })} onReport={(c) => startReport('comment', c.id)} />
   );
-  const pill = 'flex h-11 w-11 items-center justify-center rounded-full hover:bg-line focus-visible:outline-2 focus-visible:outline-brand';
   const relatedPosts = related.filter((p) => p.id !== post.id).slice(0, 5);
 
   return (
@@ -168,18 +167,24 @@ export function PostPage() {
         <title>{`${post.title} | MyCollegeGenie`}</title>
         <meta name="description" content={post.content.substring(0, 150)} />
       </Helmet>
-      <div className="min-w-0 flex-1">
-        <article className="bg-surface p-4">
-          <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} className="mb-3 flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-ink-muted focus-visible:outline-2 focus-visible:outline-brand">
-            <ArrowLeft className="h-4 w-4" aria-hidden /> Back
+      <div className="min-w-0 flex-1 md:pt-3">
+        <div className="overflow-hidden border-line/70 bg-surface md:rounded-card md:border md:shadow-card">
+        {/* Sticky compact bar: back stays reachable while reading long threads */}
+        <div className="sticky top-0 z-20 flex h-12 items-center gap-2 border-b border-line/70 bg-surface/90 px-2 backdrop-blur">
+          <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label="Go back"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-ink transition-colors hover:bg-line/60 focus-visible:outline-2 focus-visible:outline-brand">
+            <ArrowLeft className="h-5 w-5" aria-hidden />
           </button>
-          <header className="mb-2 flex flex-wrap items-center gap-x-1.5 text-[13px] text-ink-muted">
+          <span className="text-[15px] font-bold text-ink">Post</span>
+        </div>
+        <article className="px-4 pb-3 pt-4">
+          <header className="mb-3 flex items-center gap-x-1.5 whitespace-nowrap text-[13px] text-ink-muted">
             <Avatar name={post.authorName || 'Student'} size="sm" />
             <UserLink username={post.authorUsername} className="inline-flex items-center font-semibold text-ink">{post.authorName || 'Student'}</UserLink>
-            {post.course && <><span aria-hidden>·</span><span className="truncate">{post.course}</span></>}
+            {post.course && <><span aria-hidden className="hidden sm:inline">·</span><span className="hidden truncate sm:inline">{post.course}</span></>}
             <span aria-hidden>·</span><time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
-            {post.topic && <span className="ml-auto rounded-full border border-line px-2 py-0.5 text-[12px] font-semibold text-ink">{topicLabel(post.topic)}</span>}
-            <span className={post.topic ? '' : 'ml-auto'}><Menu label="More actions" items={[
+            {post.topic && <span className="ml-auto rounded-full bg-line/50 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">{topicLabel(post.topic)}</span>}
+            <span className={post.topic ? '-mr-1.5' : '-mr-1.5 ml-auto'}><Menu compact label="More actions" items={[
               ...(post.authorId === uid ? [] : [{ label: 'Report', danger: true, onSelect: () => startReport('post', post.id) }]),
               ...(uid && (post.authorId === uid || isAdmin) ? [{ label: 'Delete post', danger: true, onSelect: () => setConfirm({ kind: 'post' }) }] : []),
             ]} /></span>
@@ -187,24 +192,17 @@ export function PostPage() {
           <h1 className="mb-2 text-[22px] font-bold leading-snug text-ink">{post.title}</h1>
           {post.content && <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed text-ink">{post.content}</p>}
           {post.images && post.images.length > 0 && <div className="mt-3"><PhotoGrid images={post.images} /></div>}
-          <footer className="mt-3 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-muted">
-            <div className="flex items-center rounded-full bg-canvas">
-              <button type="button" onClick={() => votePost('up')} aria-label="Upvote" aria-pressed={!!uid && post.upvotes.includes(uid)} className={`${pill} ${uid && post.upvotes.includes(uid) ? 'text-brand' : ''}`}><ArrowBigUp className="h-5 w-5" /></button>
-              <span className="min-w-[2ch] text-center text-ink" aria-label={`Score ${score}`}>{score}</span>
-              <button type="button" onClick={() => votePost('down')} aria-label="Downvote" aria-pressed={!!uid && post.downvotes.includes(uid)} className={`${pill} ${uid && post.downvotes.includes(uid) ? 'text-brand' : ''}`}><ArrowBigDown className="h-5 w-5" /></button>
-            </div>
-            <span className="flex min-h-11 items-center gap-1.5 rounded-full bg-canvas px-4"><MessageCircle className="h-4 w-4" aria-hidden /> {comments.length}</span>
-            <Button variant="ghost" onClick={share} className="rounded-full bg-canvas"><Share2 className="h-4 w-4" aria-hidden /> Share</Button>
-          </footer>
+          <PostActions sparks={post.upvotes.length} sparked={!!uid && post.upvotes.includes(uid)} poofed={!!uid && post.downvotes.includes(uid)}
+            commentCount={comments.length} onSpark={() => votePost('up')} onPoof={() => votePost('down')} onShare={share}
+            onComment={() => document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth' })} />
         </article>
 
-        <section aria-label="Comments" className="mt-2 bg-surface px-4 pb-4 pt-3">
-          <h2 className="flex flex-wrap items-center text-[17px] font-bold text-ink">
+        <section id="comments" aria-label="Comments" className="scroll-mt-14 border-t border-line/70 px-4 pb-2 pt-3">
+          <h2 className="flex items-center justify-between text-[15px] font-bold text-ink">
             {comments.length} {comments.length === 1 ? 'comment' : 'comments'}
-            <span aria-hidden className="mx-2 text-ink-muted">·</span>
-            <label className="flex items-center text-[14px] font-semibold text-ink-muted">
-              Sort:
-              <select value={sort} onChange={(e) => setSort(e.target.value as CommentSort)} className="min-h-11 bg-transparent pl-1 text-ink focus-visible:outline-2 focus-visible:outline-brand">
+            <label className="flex items-center gap-1 text-[13px] font-semibold text-ink-muted">
+              <span className="sr-only">Sort comments</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value as CommentSort)} className="h-9 rounded-full border border-line/70 bg-transparent px-3 text-ink focus-visible:outline-2 focus-visible:outline-brand">
                 <option value="relevant">Most relevant</option>
                 <option value="newest">Newest</option>
               </select>
@@ -222,9 +220,10 @@ export function PostPage() {
         {replyErr && <p role="alert" className="bg-surface px-4 pt-3 text-[13px] text-danger">{replyErr}</p>}
         <CommentComposer name={uid ? (appUser?.displayName || 'you') : null} replyKey={replyTo?.id ?? null} onRequireLogin={() => requireLogin('Log in to comment')} replyingTo={replyTo ? replyTo.authorName || 'Student' : null} onCancelReply={() => setReplyTo(null)} onSubmit={submit} />
         </>)}
+        </div>
       </div>
 
-      <aside aria-label="Topic info" className="hidden w-72 shrink-0 space-y-3 lg:block">
+      <aside aria-label="Topic info" className="hidden w-72 shrink-0 space-y-3 pt-3 lg:block">
         {post.topic && (
           <div className="rounded-card bg-surface p-4">
             <h2 className="text-[15px] font-bold text-ink">About {topicLabel(post.topic)}</h2>

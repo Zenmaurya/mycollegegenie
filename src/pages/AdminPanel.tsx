@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { useDropzone } from 'react-dropzone';
 import { 
@@ -65,7 +65,7 @@ import { AdminJobs } from './admin/AdminJobs';
 import { PendingEvents } from '../components/events/PendingEvents';
 import { AdminSocieties } from './admin/AdminSocieties';
 import { AdminReports } from './admin/AdminReports';
-import { actOnReport } from '../services/reportService';
+import { actOnReport, listReports } from '../services/reportService';
 import { AdminStays } from './admin/AdminStays';
 import { AdminBlogs } from './admin/AdminBlogs';
 import { CollegeMMY_EVENTS } from '../components/UpcomingEventsCarousel';
@@ -93,7 +93,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
   const [exchangeItems, setExchangeItems] = useState<any[]>([]);
   const [totalUsers, setTotalUsers] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [rawTab, setActiveTab] = useState<AdminTab | 'pending' | 'approved' | 'upload'>('overview');
+  // the open section lives in ?tab= so reload, back and shared links land on the same screen
+  const [params, setParams] = useSearchParams();
+  const rawTab = (params.get('tab') || 'overview') as AdminTab | 'pending' | 'approved' | 'upload';
+  const setActiveTab = useCallback((t: AdminTab | 'pending' | 'approved' | 'upload') => setParams((p) => {
+    const next = new URLSearchParams(p);
+    if (t === 'overview') next.delete('tab'); else next.set('tab', t);
+    return next;
+  }), [setParams]);
+  // a new section opens at its top, not at the previous section's scroll position
+  // open reports for the sidebar badge (first page is enough to say "needs attention")
+  const [openReports, setOpenReports] = useState(0);
+  useEffect(() => { listReports().then((r) => setOpenReports(r.items.length)).catch(() => {}); }, [rawTab === 'reports']);
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { contentRef.current?.scrollTo(0, 0); window.scrollTo(0, 0); }, [rawTab]);
   // moderators are confined to their tabs even if state holds a stale value
   const activeTab = appUser?.role === 'moderator' && !(MODERATOR_TABS as string[]).includes(rawTab) ? 'societies' : rawTab;
   const [resourceSubTab, setResourceSubTab] = useState<'pending' | 'approved' | 'upload'>('approved');
@@ -1003,7 +1016,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
   }
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] bg-gradient-to-br from-gray-50 to-purple-50/30 flex flex-col md:flex-row">
+    <div className="min-h-[calc(100vh-5rem)] bg-canvas flex flex-col md:flex-row">
       <Helmet>
         <title>Admin Panel | MyCollegeGenie</title>
         <meta name="description" content="Manage MyCollegeGenie resources, users, and settings." />
@@ -1016,70 +1029,77 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
         role={appUser?.role}
         pendingCounts={{ 
           resources: resources.filter(r => !r.isApproved).length, 
-          verifications: verifications.filter(v => v.status === 'pending').length 
+          verifications: verifications.filter(v => v.status === 'pending').length,
+          reports: openReports 
         }} 
       />
 
-      <div className="flex-1 p-4 sm:p-8 md:h-[calc(100vh-5rem)] overflow-y-auto custom-scrollbar">
+      <div ref={contentRef} className="flex-1 p-4 sm:p-8 md:h-[calc(100vh-5rem)] overflow-y-auto custom-scrollbar">
         <div className="max-w-7xl mx-auto">
         
-        {activeTab === 'overview' && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight flex items-center gap-3">
-              <LayoutDashboard className="w-8 h-8 text-purple-600" />
-              Platform Overview
-            </h1>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[
-                { label: 'Total Users', value: totalUsers, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100' },
-                { label: 'Pending Resources', value: resources.filter(r => !r.isApproved).length, icon: FileText, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100' },
-                { label: 'Active PG Listings', value: listings.length, icon: Home, color: 'text-green-600', bg: 'bg-green-50', border: 'border-green-100' },
-                { label: 'Pending Verifications', value: verifications.filter(v => v.status === 'pending').length, icon: ShieldCheck, color: 'text-purple-600', bg: 'bg-purple-50', border: 'border-purple-100' },
-                { label: 'Active Playlists', value: resources.filter(r => r.type === 'Playlist').length, icon: Youtube, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100' },
-                { label: 'Active Ads', value: ads.filter(a => a.is_active).length, icon: Megaphone, color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-100' },
-              ].map((stat, i) => (
-                <motion.div 
-                  key={i} 
-                  initial={{ opacity: 0, y: 20 }}
+        {activeTab === 'overview' && (() => {
+          const pendingRes = resources.filter(r => !r.isApproved).length;
+          const pendingVer = verifications.filter(v => v.status === 'pending').length;
+          const stats: { label: string; value: number; icon: typeof Users; tab: AdminTab; alert?: boolean }[] = [
+            { label: 'Pending resources', value: pendingRes, icon: FileText, tab: 'resources', alert: pendingRes > 0 },
+            { label: 'Pending verifications', value: pendingVer, icon: ShieldCheck, tab: 'verification', alert: pendingVer > 0 },
+            { label: 'Total users', value: totalUsers, icon: Users, tab: 'users' },
+            { label: 'Active PG listings', value: listings.length, icon: Home, tab: 'pg' },
+            { label: 'Playlists', value: resources.filter(r => r.type === 'Playlist').length, icon: Youtube, tab: 'playlists' },
+            { label: 'Active ads', value: ads.filter(a => a.is_active).length, icon: Megaphone, tab: 'ads' },
+          ];
+          const todo = pendingRes + pendingVer;
+          return (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+            <div>
+              <p className="text-[14px] text-ink-muted">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+              <h1 className="text-[28px] font-bold tracking-tight text-ink">Platform overview</h1>
+              <p className="mt-1 text-[15px] text-ink-muted">{todo ? <>You have <b className="text-ink">{todo} item{todo === 1 ? '' : 's'}</b> waiting for review.</> : 'All caught up. Nothing is waiting for review.'}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+              {stats.map((stat, i) => (
+                <motion.button
+                  type="button"
+                  key={stat.label}
+                  onClick={() => setActiveTab(stat.tab)}
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.1 }}
-                  whileHover={{ y: -4, scale: 1.02 }}
-                  className={`bg-white/90 backdrop-blur-xl p-6 rounded-[2rem] border ${stat.border} shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] flex items-center gap-5 transition-all cursor-default`}
+                  transition={{ delay: i * 0.04 }}
+                  className={`group flex flex-col gap-3 rounded-2xl border bg-surface p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-float focus-visible:outline-2 focus-visible:outline-brand sm:p-5 ${stat.alert ? 'border-brand/40' : 'border-line'}`}
                 >
-                  <div className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 ${stat.bg} ${stat.color} shadow-inner`}>
-                    <stat.icon className="w-7 h-7" />
-                  </div>
-                  <div>
-                    <p className="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-1">{stat.label}</p>
-                    <p className="text-3xl font-black text-gray-900 leading-none">{stat.value}</p>
-                  </div>
-                </motion.div>
+                  <span className="flex items-center justify-between">
+                    <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.alert ? 'bg-brand text-white' : 'bg-canvas text-ink-muted'}`}><stat.icon className="h-5 w-5" aria-hidden /></span>
+                    <span className="text-[13px] text-ink-muted opacity-0 transition-opacity group-hover:opacity-100" aria-hidden>Open &rarr;</span>
+                  </span>
+                  <span>
+                    <span className="block text-[28px] font-bold leading-none text-ink">{stat.value}</span>
+                    <span className="mt-1 block text-[13px] text-ink-muted">{stat.label}</span>
+                  </span>
+                </motion.button>
               ))}
             </div>
-            
-            <div className="bg-white/80 backdrop-blur-xl p-8 rounded-[2.5rem] border border-white shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-              <h2 className="text-xl font-bold mb-6 text-gray-800 flex items-center gap-2">
-                <LayoutDashboard className="w-5 h-5 text-purple-500" />
-                Quick Actions
-              </h2>
-              <div className="flex flex-wrap gap-4">
-                <button onClick={() => setActiveTab('resources')} className="px-6 py-3 bg-purple-600 text-white rounded-xl font-bold hover:bg-purple-700 transition-all">Moderate Resources</button>
-                <button onClick={() => setActiveTab('blogs')} className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all">Publish Blog Article</button>
-                <button onClick={() => setActiveTab('verification')} className="px-6 py-3 bg-gray-900 text-white rounded-xl font-bold hover:bg-gray-800 transition-all">Verify Users</button>
+
+            <div className="rounded-2xl border border-line bg-surface p-5">
+              <h2 className="mb-3 text-[15px] font-semibold text-ink">Quick actions</h2>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => setActiveTab('resources')} className="rounded-xl bg-brand px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-brand-hover">Moderate resources</button>
+                <button onClick={() => setActiveTab('blogs')} className="rounded-xl bg-canvas px-4 py-2.5 text-[14px] font-semibold text-ink hover:bg-line">Publish a blog</button>
+                <button onClick={() => setActiveTab('verification')} className="rounded-xl bg-canvas px-4 py-2.5 text-[14px] font-semibold text-ink hover:bg-line">Verify users</button>
+                <button onClick={() => setActiveTab('reports')} className="rounded-xl bg-canvas px-4 py-2.5 text-[14px] font-semibold text-ink hover:bg-line">Review reports</button>
               </div>
+              <p className="mt-3 text-[12px] text-ink-muted">Tip: press <kbd className="rounded border border-line px-1">/</kbd> to jump to any section.</p>
             </div>
           </motion.div>
-        )}
-
-
+          );
+        })()}
 
         {activeTab === 'playlists' && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
             {/* Header section */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl sm:text-3xl font-black text-gray-900 flex items-center gap-3 tracking-tight">
-                  <Youtube className="w-8 h-8 text-purple-600 animate-pulse" />
+                <h2 className="text-[22px] font-bold text-ink flex items-center gap-3">
+                  <Youtube className="h-6 w-6 text-brand" />
                   Playlists Curation
                 </h2>
                 <p className="text-sm text-gray-400 font-medium mt-1">Curate and manage YouTube course playlists and video lectures for students.</p>
@@ -1406,8 +1426,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
             {/* Unified Resources Header & Sub-Tabs */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
               <div>
-                <h2 className="text-2xl sm:text-3xl font-black text-gray-900 capitalize flex items-center gap-2">
-                  <FileText className="w-8 h-8 text-purple-600" />
+                <h2 className="text-[22px] font-bold text-ink capitalize flex items-center gap-2">
+                  <FileText className="h-6 w-6 text-brand" />
                   Resources Management
                 </h2>
                 <p className="text-xs text-gray-400 font-medium">Manage uploaded PDF books, PYQs, lecture notes and playlists.</p>
@@ -1447,8 +1467,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
                 className="bg-white p-6 sm:p-12 rounded-[2.5rem] sm:rounded-[3rem] border border-gray-100 shadow-2xl shadow-purple-900/5 max-w-3xl mx-auto"
               >
                 <div className="flex items-center justify-between mb-8 sm:mb-12">
-                  <h2 className="text-xl sm:text-3xl font-black text-gray-900 flex items-center gap-4 tracking-tight">
-                    {editingResource ? <Edit3 className="w-6 h-6 sm:w-8 sm:h-8 text-purple-600" /> : <Upload className="w-6 h-6 sm:w-8 sm:h-8 text-purple-600" />}
+                  <h2 className="text-[22px] font-bold text-ink flex items-center gap-4">
+                    {editingResource ? <Edit3 className="h-6 w-6 text-brand" /> : <Upload className="h-6 w-6 text-brand" />}
                     {editingResource ? 'Edit Resource Details' : 'Upload New Content'}
                   </h2>
                   {editingResource && (
@@ -1592,7 +1612,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
                         ) : (
                           <>
                             <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                              <Upload className="w-6 h-6 text-purple-600" />
+                              <Upload className="h-6 w-6 text-brand" />
                             </div>
                             <p className="text-sm font-medium text-gray-900">Drag & drop a file here, or click to select</p>
                             <p className="text-xs text-gray-500">PDF, DOC, DOCX, JPG, PNG (Max 10MB)</p>
@@ -1782,8 +1802,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
               className="bg-white p-6 sm:p-10 rounded-[2.5rem] border border-gray-100 shadow-sm h-fit"
             >
               <div className="flex items-center justify-between mb-8">
-                <h2 className="text-xl sm:text-2xl font-black text-gray-900 flex items-center gap-3 tracking-tight">
-                  {editingNews ? <Edit3 className="w-6 h-6 text-purple-600" /> : <Plus className="w-6 h-6 text-purple-600" />}
+                <h2 className="text-[22px] font-bold text-ink flex items-center gap-3">
+                  {editingNews ? <Edit3 className="h-6 w-6 text-brand" /> : <Plus className="h-6 w-6 text-brand" />}
                   {editingNews ? 'Edit News/Event' : 'Add News/Event'}
                 </h2>
                 {editingNews && (
@@ -1983,8 +2003,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
               animate={{ opacity: 1, x: 0 }}
               className="space-y-4"
             >
-              <h2 className="text-xl font-black text-gray-900 mb-6 flex items-center gap-3 tracking-tight">
-                <Clock className="w-6 h-6 text-purple-600" />
+              <h2 className="text-[22px] font-bold text-ink mb-6 flex items-center gap-3">
+                <Clock className="h-6 w-6 text-brand" />
                 Recent Updates
               </h2>
               
@@ -2080,8 +2100,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
             className="space-y-6"
           >
             <div className="flex items-center justify-between mb-8">
-              <h2 className="text-xl sm:text-3xl font-black text-gray-900 flex items-center gap-4 tracking-tight">
-                <MessageSquare className="w-6 h-6 sm:w-8 sm:h-8 text-purple-600" />
+              <h2 className="text-[22px] font-bold text-ink flex items-center gap-4">
+                <MessageSquare className="h-6 w-6 text-brand" />
                 Manage Forum Posts
               </h2>
             </div>
@@ -2127,8 +2147,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
             className="space-y-6"
           >
             <div className="flex items-center justify-between mb-8">
-              <h2 className="text-xl sm:text-3xl font-black text-gray-900 flex items-center gap-4 tracking-tight">
-                <Home className="w-6 h-6 sm:w-8 sm:h-8 text-purple-600" />
+              <h2 className="text-[22px] font-bold text-ink flex items-center gap-4">
+                <Home className="h-6 w-6 text-brand" />
                 Manage PG Listings
               </h2>
             </div>
@@ -2143,7 +2163,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
                   className="relative w-full max-w-lg bg-white rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
                 >
                   <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-xl font-black text-gray-900 flex items-center gap-3"><Edit3 className="w-5 h-5 text-purple-600" /> Edit PG Listing</h3>
+                    <h3 className="text-[22px] font-bold text-ink flex items-center gap-3"><Edit3 className="w-5 h-5 text-purple-600" /> Edit PG Listing</h3>
                     <button onClick={() => setEditingPG(null)} className="p-2 hover:bg-gray-100 rounded-full"><X className="w-5 h-5 text-gray-400" /></button>
                   </div>
                   <form onSubmit={handlePGEditSubmit} className="space-y-4">
@@ -2273,8 +2293,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
             className="space-y-6"
           >
             <div className="flex items-center justify-between mb-8">
-              <h2 className="text-xl sm:text-3xl font-black text-gray-900 flex items-center gap-4 tracking-tight">
-                <MessageSquare className="w-6 h-6 sm:w-8 sm:h-8 text-purple-600" />
+              <h2 className="text-[22px] font-bold text-ink flex items-center gap-4">
+                <MessageSquare className="h-6 w-6 text-brand" />
                 Manage Testimonials
               </h2>
             </div>
@@ -2588,8 +2608,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-xl sm:text-3xl font-black text-gray-900 flex items-center gap-3 tracking-tight">
-                  <MonitorPlay className="w-7 h-7 text-purple-600" />
+                <h2 className="text-[22px] font-bold text-ink flex items-center gap-3">
+                  <MonitorPlay className="h-6 w-6 text-brand" />
                   Homepage Carousel
                 </h2>
                 <p className="text-sm text-gray-400 font-medium mt-1">Control which events appear in the auto-scrolling carousel on the homepage.</p>
@@ -2833,8 +2853,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
             {/* Header */}
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-xl sm:text-3xl font-black text-gray-900 flex items-center gap-3 tracking-tight">
-                  <Megaphone className="w-7 h-7 text-purple-600" />
+                <h2 className="text-[22px] font-bold text-ink flex items-center gap-3">
+                  <Megaphone className="h-6 w-6 text-brand" />
                   Ads & Banners
                 </h2>
                 <p className="text-sm text-gray-400 font-medium mt-1">Manage promotional banners shown across the platform.</p>
@@ -2963,8 +2983,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-xl sm:text-3xl font-black text-gray-900 flex items-center gap-3 tracking-tight">
-                  <Settings className="w-7 h-7 text-purple-600" />
+                <h2 className="text-[22px] font-bold text-ink flex items-center gap-3">
+                  <Settings className="h-6 w-6 text-brand" />
                   Homepage Settings
                 </h2>
                 <p className="text-sm text-gray-400 font-medium mt-1">Control the hero section, stats, and announcement banner without touching code.</p>

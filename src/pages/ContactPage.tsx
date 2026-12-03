@@ -97,13 +97,6 @@ export const ContactPage: React.FC = () => {
         <meta name="description" content="Get in touch with the MyCollegeGenie team. We are here to help you with any queries, suggestions, or feedback." />
       </Helmet>
 
-      {/* Decorative blobs */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-24 -left-20 w-80 h-80 bg-purple-200/30 rounded-full blur-3xl" />
-        <div className="absolute top-60 right-10 w-72 h-72 bg-teal-200/20 rounded-full blur-3xl" />
-        <div className="absolute bottom-40 left-1/2 w-64 h-64 bg-pink-200/20 rounded-full blur-3xl" />
-      </div>
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* ← Back (shares same left edge as columns) */}
         <Link
@@ -172,7 +165,7 @@ export const ContactPage: React.FC = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Follow us on ${s.label}`}
-                        className="p-2.5 bg-white border border-gray-100 rounded-xl shadow-sm hover:scale-110 active:scale-95 transition-all"
+                        className="p-2.5 bg-white border border-gray-100 rounded-xl transition-colors hover:bg-gray-50"
                         style={{ color: s.color }}
                       >
                         {s.icon}
@@ -196,7 +189,7 @@ export const ContactPage: React.FC = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Join our Discord server"
-                      className="p-2.5 bg-white border border-gray-100 rounded-xl shadow-sm hover:scale-110 active:scale-95 transition-all text-[#5865F2]"
+                      className="p-2.5 bg-white border border-gray-100 rounded-xl transition-colors hover:bg-gray-50 text-[#5865F2]"
                     >
                       <DiscordIcon />
                     </a>
@@ -205,7 +198,7 @@ export const ContactPage: React.FC = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Join our Reddit community"
-                      className="p-2.5 bg-white border border-gray-100 rounded-xl shadow-sm hover:scale-110 active:scale-95 transition-all text-[#FF4500]"
+                      className="p-2.5 bg-white border border-gray-100 rounded-xl transition-colors hover:bg-gray-50 text-[#FF4500]"
                     >
                       <RedditIcon />
                     </a>

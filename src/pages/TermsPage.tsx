@@ -13,13 +13,6 @@ export const TermsPage: React.FC = () => {
         <meta name="robots" content="noindex, follow" />
       </Helmet>
 
-      {/* Decorative blobs */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-40 -right-24 w-80 h-80 bg-orange-200/25 rounded-full blur-3xl" />
-        <div className="absolute top-20 left-10 w-64 h-64 bg-purple-200/25 rounded-full blur-3xl" />
-        <div className="absolute bottom-32 right-1/4 w-72 h-72 bg-rose-200/20 rounded-full blur-3xl" />
-      </div>
-
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* ← Back */}
         <Link

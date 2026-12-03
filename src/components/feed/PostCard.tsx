@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BadgeCheck, Bookmark, EyeOff, Flag, Link2, MessageCircle, Repeat2, Share2, Sparkles, Wind } from 'lucide-react';
+import { BadgeCheck, Bookmark, EyeOff, Flag, Link2 } from 'lucide-react';
+import { PostActions } from './PostActions';
 import { useComposer } from '../shell/AppShell';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
@@ -11,14 +12,10 @@ import { topicLabel } from '../../constants';
 import { applyVote, removePostFromFeed, timeAgo } from '../../lib/feed';
 import type { ForumPost } from '../../types';
 import { PhotoGrid } from './PhotoGrid';
-import { recordInteraction } from '../../services/feedService';
 import { Avatar } from '../ui/Avatar';
 import { UserLink } from '../profile/UserLink';
 import { ReportSheet } from '../communities/ReportSheet';
-
-// Particle end offsets (px) for the reaction effects.
-const SPARK_DIRS = [[0, -24], [17, -17], [24, 0], [17, 15], [-17, 15], [-24, 0], [-17, -17]];
-const POOF_DIRS = [[-10, -20], [0, -28], [10, -20], [-4, -12], [6, -14]];
+import { recordInteraction } from '../../services/feedService';
 
 function PostCardImpl({ post, isSaved, onToggleSave }: { post: ForumPost; isSaved: boolean; onToggleSave: (id: string) => void }) {
   const { user } = useAuth();
@@ -28,9 +25,8 @@ function PostCardImpl({ post, isSaved, onToggleSave }: { post: ForumPost; isSave
   const qc = useQueryClient();
   const [expanded, setExpanded] = useState(false);
   const { open: openComposer } = useComposer();
-  const [fx, setFx] = useState<{ kind: 'spark' | 'poof'; n: number } | null>(null);
   const uid = user?.id;
-  // ✨ Spark = MCG's one positive reaction (stored as an upvote); downvotes are no longer shown
+  // Spark = upvote; Poof = downvote that only lowers ranking (its count is never shown)
   const sparks = post.upvotes.length;
   const sparked = !!uid && post.upvotes.includes(uid);
   const poofed = !!uid && post.downvotes.includes(uid);
@@ -38,12 +34,10 @@ function PostCardImpl({ post, isSaved, onToggleSave }: { post: ForumPost; isSave
 
   const vote = async (dir: 'up' | 'down') => {
     if (!uid) { toast('Log in to vote'); return; }
-    // Play the effect only when turning a reaction on; n restarts the animation on repeat taps.
-    if (dir === 'up' ? !sparked : !poofed) setFx((f) => ({ kind: dir === 'up' ? 'spark' : 'poof', n: (f?.n ?? 0) + 1 }));
+    if (dir === 'up' && !sparked) recordInteraction(post.id, 'upvote');
     const snapshot = qc.getQueriesData({ queryKey: ['feed'] });
     qc.setQueriesData({ queryKey: ['feed'] }, (d: any) => applyVote(d, post.id, uid, dir));
     try {
-      if (dir === 'up' && !sparked) recordInteraction(post.id, 'upvote');
       if (dir === 'up') await ForumService.toggleUpvote(post.id, uid, post.upvotes.includes(uid));
       else await ForumService.toggleDownvote(post.id, uid, post.downvotes.includes(uid));
     } catch {
@@ -98,10 +92,10 @@ function PostCardImpl({ post, isSaved, onToggleSave }: { post: ForumPost; isSave
   return (
     <article
       onClick={() => { if (uid) recordInteraction(post.id, 'click'); navigate(detailUrl); }}
-      className="cursor-pointer rounded-card border border-line/70 bg-surface p-4 shadow-card transition-[box-shadow,border-color] hover:border-brand/25 hover:shadow-float"
+      className="cursor-pointer rounded-card border border-line/70 bg-surface px-4 pb-2 pt-3 transition-colors hover:border-ink-muted/40"
     >
       {/* One row: who · course · when on the left (truncates), topic and menu pinned right */}
-      <header className="mb-2 flex items-center gap-2 text-[13px] text-ink-muted">
+      <header className="mb-1 flex items-center gap-2 text-[12px] text-ink-muted">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 whitespace-nowrap">
           {post.community ? (
             <>
@@ -118,15 +112,15 @@ function PostCardImpl({ post, isSaved, onToggleSave }: { post: ForumPost; isSave
               <UserLink username={post.authorUsername} className="inline-flex min-w-0 items-center truncate font-semibold text-ink">{post.authorName || 'Student'}</UserLink>
             </>
           )}
-          {post.course && <><span aria-hidden>·</span><span className="truncate">{post.course}</span></>}
+          {post.course && <><span aria-hidden className="hidden sm:inline">·</span><span className="hidden truncate sm:inline">{post.course}</span></>}
           <span aria-hidden>·</span>
           <time dateTime={post.createdAt} className="shrink-0">{timeAgo(post.createdAt)}</time>
         </div>
         {post.topic && (
-          <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[12px] font-semibold text-ink">{topicLabel(post.topic)}</span>
+          <span className="shrink-0 rounded-full bg-line/50 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">{topicLabel(post.topic)}</span>
         )}
-        <span className="-mr-2 shrink-0" onClick={stop}>
-          <Menu label="More actions" items={[
+        <span className="-mr-1.5 shrink-0" onClick={stop}>
+          <Menu compact label="More actions" items={[
             { label: isSaved ? 'Remove from saved' : 'Save', icon: <Bookmark className={`h-5 w-5 ${isSaved ? 'fill-current' : ''}`} />, onSelect: () => onToggleSave(post.id) },
             { label: 'Copy link', icon: <Link2 className="h-5 w-5" />, onSelect: copyLink },
             ...(uid && post.authorId === uid ? [] : [{ label: 'Hide (not interested)', icon: <EyeOff className="h-5 w-5" />, onSelect: notInterested }]),
@@ -136,49 +130,21 @@ function PostCardImpl({ post, isSaved, onToggleSave }: { post: ForumPost; isSave
       </header>
 
       <h3 className="mb-1 text-[17px] font-semibold leading-snug text-ink">
-        <Link to={detailUrl} onClick={(e) => { stop(e); if (uid) recordInteraction(post.id, 'click'); }} className="hover:underline">{post.title}</Link>
+        <Link to={detailUrl} onClick={(e) => { stop(e); if (uid) recordInteraction(post.id, 'click'); }}>{post.title}</Link>
       </h3>
       {post.content && (
-        <p className={`whitespace-pre-line text-[15px] leading-relaxed text-ink ${expanded ? '' : 'line-clamp-4'}`}>{post.content}</p>
+        <p className={`whitespace-pre-line text-[14px] leading-normal text-ink-muted ${expanded ? '' : 'line-clamp-3'}`}>{post.content}</p>
       )}
       {isLong && !expanded && (
-        <button type="button" onClick={(e) => { stop(e); setExpanded(true); }} className="mt-1 text-[13px] font-semibold text-brand">
+        <button type="button" onClick={(e) => { stop(e); setExpanded(true); }} className="mt-0.5 text-[13px] font-semibold text-brand">
           Read more
         </button>
       )}
 
       {post.images && post.images.length > 0 && <div className="mt-3"><PhotoGrid images={post.images} /></div>}
 
-      <footer className="mt-3 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-muted" onClick={stop}>
-        <span className="flex items-center rounded-full bg-canvas" role="group" aria-label="React">
-          <button type="button" onClick={() => vote('up')} aria-pressed={sparked}
-            aria-label={`Spark, ${sparks} ${sparks === 1 ? 'spark' : 'sparks'}`}
-            className={`relative flex min-h-11 items-center gap-1.5 rounded-l-full pl-4 pr-3 transition-colors focus-visible:outline-2 focus-visible:outline-brand ${sparked ? 'bg-brand-soft text-brand' : 'hover:bg-line'}`}>
-            <Sparkles key={fx?.kind === 'spark' ? fx.n : 0} className={`h-4 w-4 ${sparked ? 'fill-current' : ''} ${fx?.kind === 'spark' ? 'mcg-pop' : ''}`} aria-hidden /> {sparks}
-            {fx?.kind === 'spark' && SPARK_DIRS.map(([dx, dy], i) => (
-              <span key={`${fx.n}-${i}`} aria-hidden className="mcg-fx mcg-spark" style={{ '--dx': `${dx}px`, '--dy': `${dy}px` } as React.CSSProperties}>✦</span>
-            ))}
-          </button>
-          <span className="h-5 w-px bg-line" aria-hidden />
-          {/* Poof = the genie's down-vote: it only lowers ranking and the count stays private */}
-          <button type="button" onClick={() => vote('down')} aria-pressed={poofed} aria-label="Poof (not useful)" title="Poof: not useful"
-            className={`relative flex min-h-11 items-center gap-1 rounded-r-full pl-2 pr-4 transition-colors focus-visible:outline-2 focus-visible:outline-brand ${poofed ? 'bg-ink/10 text-ink' : 'hover:bg-line'}`}>
-            <Wind key={fx?.kind === 'poof' ? fx.n : 0} className={`h-4 w-4 ${fx?.kind === 'poof' ? 'mcg-pop' : ''}`} aria-hidden /><span className="sr-only xl:not-sr-only">Poof</span>
-            {fx?.kind === 'poof' && POOF_DIRS.map(([dx, dy], i) => (
-              <span key={`${fx.n}-${i}`} aria-hidden className="mcg-fx mcg-puff" style={{ '--dx': `${dx}px`, '--dy': `${dy}px`, animationDelay: `${i * 40}ms` } as React.CSSProperties} />
-            ))}
-          </button>
-        </span>
-        <Link to={detailUrl} className="flex min-h-11 items-center gap-1.5 rounded-full bg-canvas px-4 hover:bg-line focus-visible:outline-2 focus-visible:outline-brand" aria-label={`${post.commentCount} comments`}>
-          <MessageCircle className="h-4 w-4" /> {post.commentCount}
-        </Link>
-        <button type="button" onClick={repost} title="Repost to your feed" className="flex min-h-11 items-center gap-1.5 rounded-full bg-canvas px-4 hover:bg-line focus-visible:outline-2 focus-visible:outline-brand">
-          <Repeat2 className="h-4 w-4" aria-hidden /><span className="sr-only xl:not-sr-only">Repost</span>
-        </button>
-        <button type="button" onClick={share} className="flex min-h-11 items-center gap-1.5 rounded-full bg-canvas px-4 hover:bg-line focus-visible:outline-2 focus-visible:outline-brand">
-          <Share2 className="h-4 w-4" aria-hidden /><span className="sr-only xl:not-sr-only">Share</span>
-        </button>
-      </footer>
+      <PostActions sparks={sparks} sparked={sparked} poofed={poofed} commentCount={post.commentCount}
+        onSpark={() => vote('up')} onPoof={() => vote('down')} onRepost={repost} onShare={share} commentHref={detailUrl} />
       {reporting && <span onClick={stop}><ReportSheet open onClose={() => setReporting(false)} itemType="post" itemId={post.id} title="Report post" /></span>}
     </article>
   );

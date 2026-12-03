@@ -31,7 +31,7 @@ export function AnnouncementBanner({ siteSettings, dismissed, onDismiss }: Annou
       </div>
       <button
         onClick={onDismiss}
-        className="absolute right-4 hover:scale-110 active:scale-95 transition-all text-white/85 hover:text-white"
+        className="absolute right-4 transition-colors text-white/85 hover:text-white"
         title="Dismiss announcement"
         aria-label="Dismiss announcement"
       >

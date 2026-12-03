@@ -183,7 +183,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 hover:bg-gray-200 rounded-md transition-colors"
+                  className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center hover:bg-gray-200 rounded-md transition-colors"
                 >
                   <X className="w-3.5 h-3.5 text-gray-500" />
                 </button>
@@ -425,7 +425,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={e => { e.stopPropagation(); onSave(playlist.id); }}
-                        className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-all active:scale-95 hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer ${
+                        className={`w-9 h-9 flex items-center justify-center rounded-xl border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer ${
                           savedResourceIds.includes(playlist.id)
                             ? 'text-rose-600 bg-rose-50 border-rose-200 shadow-sm'
                             : 'text-gray-500 bg-gray-50 border-gray-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200'

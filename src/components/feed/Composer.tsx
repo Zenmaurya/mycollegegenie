@@ -160,7 +160,7 @@ export function Composer({ open, onClose, onPosted, community, initialKind, pref
                   {photos.map((p, i) => (
                     <div key={p.preview} className="relative aspect-square overflow-hidden rounded-lg bg-canvas">
                       <img src={p.preview} alt={`Selected photo ${i + 1}`} className="h-full w-full object-contain" />
-                      <button type="button" onClick={() => removePhoto(i)} aria-label={`Remove photo ${i + 1}`} className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white">
+                      <button type="button" onClick={() => removePhoto(i)} aria-label={`Remove photo ${i + 1}`} className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white">
                         <X className="h-3 w-3" />
                       </button>
                     </div>

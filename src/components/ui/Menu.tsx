@@ -5,9 +5,11 @@ import { cn } from "@/lib/utils"
 interface MenuProps {
   label: string
   items: { label: string; onSelect: () => void; danger?: boolean; icon?: ReactNode }[]
+  /** 32px trigger for dense rows (feed card headers) instead of the 44px default */
+  compact?: boolean
 }
 
-export function Menu({ label, items }: MenuProps) {
+export function Menu({ label, items, compact }: MenuProps) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -43,9 +45,9 @@ export function Menu({ label, items }: MenuProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand"
+        className={cn("inline-flex items-center justify-center rounded-full text-ink-muted hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-brand", compact ? "h-8 w-8" : "h-11 w-11")}
       >
-        <MoreHorizontal className="h-5 w-5" aria-hidden />
+        <MoreHorizontal className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden />
       </button>
       {open && (
         <div role="menu" aria-label={label} className="absolute right-0 z-50 mt-1 min-w-52 rounded-card border border-line/70 bg-surface py-1.5 shadow-float">

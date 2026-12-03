@@ -174,7 +174,7 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
             : updates.map((n, i) => <React.Fragment key={n.id ?? `${n.title}-${i}`}><NewsCard item={n} /></React.Fragment>)}
         </div>
       ) : (
-      <div role="tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-3">
+      <div role="tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-2">
         {q.isPending && [0, 1, 2].map((i) => <Skeleton key={i} className="h-40 w-full rounded-card" />)}
 
         {q.isError && !items.length && (

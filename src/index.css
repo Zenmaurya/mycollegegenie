@@ -94,7 +94,9 @@ main > div > section {
   contain-intrinsic-size: 1px 520px;
 }
 
-button, a, input, select, textarea {
+/* Form fields keep a 44px minimum. Buttons and links size themselves (min-h-11 where a big tap target is needed):
+   forcing 44px on every link and icon button made names, menus and action bars take far too much room. */
+input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   min-height: 44px;
 }
 
@@ -453,16 +455,9 @@ img {
 .scrollbar-none { scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
 
-/* Spark / Poof reaction effects (PostCard) */
-.mcg-fx { position: absolute; left: 50%; top: 50%; pointer-events: none; }
-.mcg-spark { margin: -7px 0 0 -4px; font-size: 11px; line-height: 1; color: var(--color-brand); animation: mcg-spark 600ms ease-out forwards; }
-.mcg-puff { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 9999px; background: #9ca3af; animation: mcg-poof 700ms ease-out forwards; }
 .mcg-pop { animation: mcg-pop 350ms ease-out; }
-@keyframes mcg-spark { from { transform: translate(0, 0) scale(0.4); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; } }
-@keyframes mcg-poof { from { transform: translate(0, 0) scale(0.5); opacity: 0.7; } to { transform: translate(var(--dx), var(--dy)) scale(1.8); opacity: 0; } }
 @keyframes mcg-pop { 0% { transform: scale(1); } 40% { transform: scale(1.4) rotate(-8deg); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
-  .mcg-fx { display: none; }
   .mcg-pop { animation: none; }
 }
 
@@ -570,6 +565,8 @@ html.dark {
 /* Hard-coded white surfaces follow the theme (unlayered, so it beats utilities) */
 html.dark .bg-white, html.dark .hover\:bg-white:hover { background-color: var(--color-surface); }
 html.dark .bg-white\/70, html.dark .bg-white\/80, html.dark .bg-white\/90, html.dark .bg-white\/95 { background-color: rgb(26 26 27 / 0.9); }
+/* Translucent "glass" panels (Contact, Privacy, Terms, Forgot password) turned grey under light text; /40 only when blurred, so small light pills on photos stay */
+html.dark .bg-white\/60, html.dark .bg-white\/40.backdrop-blur-md { background-color: var(--color-surface); }
 html.dark .border-white { border-color: var(--color-surface); }
 /* On surfaces that turned light (bg-ink, bg-gray-900/800), keep "text-white" readable */
 html.dark :is(.bg-ink, .bg-gray-900, .bg-gray-800, .bg-slate-900) { --color-white: #0E0F10; }

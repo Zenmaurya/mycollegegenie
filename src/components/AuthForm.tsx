@@ -560,7 +560,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
                   <button
                     type="button"
                     onClick={() => { setShowPassword(!showPassword); onShowPasswordChange?.(!showPassword); }}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors p-0.5"
+                    className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center text-gray-400 hover:text-gray-600 transition-colors"
                     aria-label="Toggle password visibility"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -767,7 +767,7 @@ export const AuthForm: React.FC<AuthFormProps> = ({
         <button
           type="button"
           onClick={() => switchMode(mode === 'signup' ? 'login' : 'signup')}
-          className="text-purple-700 font-black hover:underline focus:outline-none ml-1"
+          className="ml-1 inline-flex min-h-11 items-center px-1 text-purple-700 font-black hover:underline focus-visible:outline-2 focus-visible:outline-brand"
         >
           {mode === 'signup' ? 'Login' : 'Sign Up'}
         </button>
