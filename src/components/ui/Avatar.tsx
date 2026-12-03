@@ -6,9 +6,11 @@ import { resolveAvatar } from "@/constants/avatars"
 const sizes = { sm: "h-8 w-8 text-[12px]", md: "h-10 w-10 text-[14px]", lg: "h-14 w-14 text-[18px]" }
 const px = { sm: 64, md: 80, lg: 112 } // 2x the box, sharp on retina
 
-// Ask Cloudinary for a small face-cropped copy instead of the full upload; other hosts and already-transformed URLs pass through.
+// Ask Cloudinary / Google for a small copy instead of the full photo; other hosts and already-transformed URLs pass through.
 const sized = (url: string, n: number) =>
-  /res\.cloudinary\.com\/.+\/upload\/(?!.*\b[whcq]_)/.test(url) ? url.replace("/upload/", `/upload/w_${n},h_${n},c_fill,g_face,q_auto,f_auto/`) : url
+  /res\.cloudinary\.com\/.+\/upload\/(?!.*\b[whcq]_)/.test(url) ? url.replace("/upload/", `/upload/w_${n},h_${n},c_fill,g_face,q_auto,f_auto/`)
+  : /^https:\/\/lh\d\.googleusercontent\.com\//.test(url) ? url.replace(/=s\d+(-c)?$/, "") + `=s${n}-c`
+  : url
 
 interface AvatarProps {
   src?: string | null

@@ -59,7 +59,7 @@ export function TopBar() {
     <header className="sticky top-0 z-[60] border-b border-line bg-surface">
       <div className="mx-auto flex h-14 max-w-[1320px] items-center gap-3 px-3 sm:px-4">
         <Link to="/" className="flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-brand" aria-label="MyCollegeGenie home">
-          <img src="/genie-icon.png" alt="" width={36} height={36} className="h-9 w-9" />
+          <img src="/genie-icon-72.png" alt="" width={36} height={36} className="h-9 w-9" />
           <span className="hidden text-[20px] font-bold tracking-tight text-ink lg:inline">MyCollegeGenie</span>
         </Link>
 

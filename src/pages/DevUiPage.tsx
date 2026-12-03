@@ -12,6 +12,7 @@ import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Composer, MessageList, ThreadBody, ThreadHeader, useChatScroll, usePendingSend } from '../components/inbox/thread';
 import type { ChatMessage } from '../lib/inbox';
+import { ConfirmationModal } from '../components/ConfirmationModal';
 
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 const DEMO: ChatMessage[] = [
@@ -24,6 +25,12 @@ const DEMO: ChatMessage[] = [
   { id: '6', mine: true, content: '👍', is_system: 0, created_at: ago(20) },
   { id: '7', mine: true, content: 'Sure, see you at 6. I will share the exact location in the morning.', is_system: 0, created_at: ago(5) },
 ];
+
+function ConfirmDemo() {
+  const [open, setOpen] = useState(false);
+  return <section><Button variant="secondary" onClick={() => setOpen(true)}>Open confirm dialog</Button>
+    <ConfirmationModal isOpen={open} onClose={() => setOpen(false)} onConfirm={() => {}} type="danger" title="Delete this post?" message="This removes the post and its comments. You can't undo this." confirmText="Delete" /></section>;
+}
 
 function ChatDemo({ group }: { group?: boolean }) {
   const [msgs, setMsgs] = useState(DEMO);
@@ -55,6 +62,7 @@ export function DevUiPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 bg-surface p-4">
+      <ConfirmDemo />
       <section><h2 className="mb-2 font-semibold">Chat</h2><div className="grid gap-4 md:grid-cols-2"><ChatDemo /><ChatDemo group /></div></section>
       <h1 className="text-2xl font-bold text-ink">Genie UI</h1>
 

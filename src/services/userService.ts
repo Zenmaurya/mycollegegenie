@@ -41,9 +41,7 @@ export const getUserProfile = async (uid?: string) => {
     if (uid) {
       return await fetchWithAuth(`/api/users/public/${uid}`);
     } else {
-      // FIX: Use getUser() instead of getSession() — getUser() verifies the token
-      // is still valid with Supabase server and auto-refreshes if needed.
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = (await supabase.auth.getSession()).data.session?.user; // local read; the API checks the token
       if (!user) return null;
       return withOnboardingFields(await fetchWithAuth('/api/users/me'));
     }
@@ -64,8 +62,7 @@ export const updateUserProfile = async (data: {
   profile_visibility?: string;
 }) => {
   try {
-    // FIX: getUser() auto-refreshes expired token; getSession() does not
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = (await supabase.auth.getSession()).data.session?.user; // local read; the API checks the token
     if (!user) throw new Error('Not authenticated');
 
     return await fetchWithAuth('/api/users/me', {
@@ -96,8 +93,7 @@ export const createUserProfile = async (
   additionalData?: { college?: string; course?: string }
 ) => {
   try {
-    // FIX: getUser() auto-refreshes expired token; getSession() does not
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = (await supabase.auth.getSession()).data.session?.user; // local read; the API checks the token
     if (!user) return null;
 
     if (additionalData && Object.keys(additionalData).length > 0) {

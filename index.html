@@ -47,10 +47,7 @@
     <link rel="dns-prefetch" href="https://res.cloudinary.com" />
     <link rel="dns-prefetch" href="https://api.mycollegegenie.in" />
 
-    <!-- ── LCP Critical Resource Preloads ─────────────────────────── -->
-    <!-- PERF FIX: Preload hero image with high priority so browser downloads
-         it immediately, before React renders. Reduces LCP from ~6s to ~2-3s -->
-    <link rel="preload" as="image" href="/hero-students.webp" fetchpriority="high" />
+    <!-- No hero preload: the home page is the feed now, and an unused high-priority image slows the app's own code. -->
 
     <!-- Canonical and og:url are set per page in App.tsx: a fixed one here would point every page at the homepage -->
 

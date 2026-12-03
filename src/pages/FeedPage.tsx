@@ -147,7 +147,7 @@ export function FeedPage({ news }: { news: NewsItem[] }) {
 
       <DeadlineBanner />
 
-      <div ref={tabsRef} className="sticky top-14 z-20 -mx-3 bg-canvas/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-canvas/80 sm:-mx-4 sm:px-4"><Tabs label="Feed" items={tabs} value={tab} onChange={chooseTab} /></div>
+      <div ref={tabsRef} className="sticky top-14 z-20 -mx-3 bg-canvas px-3 sm:-mx-4 sm:px-4"><Tabs label="Feed" items={tabs} value={tab} onChange={chooseTab} /></div>
 
       {tab !== 'updates' && <div className="scrollbar-none -mx-3 flex gap-2 overflow-x-auto px-3 [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]" aria-label="Filters" role="group">
         <Chip selected={!topic} onToggle={() => setFilter('topic', '')}>All</Chip>

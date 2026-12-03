@@ -59,6 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Safety timeout — ensures loading spinner never hangs forever
     const safetyTimer = setTimeout(() => setIsAuthLoading(false), 8000);
     let currentUserId: string | null = null;
+    let started = false;
     let profileRequest = 0;
 
     // Helper: fetch profile with retry for Supabase lock contention (AbortError)
@@ -89,12 +90,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Unified single auth initialization listener (handles both initial load and updates)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
-        const requestId = ++profileRequest;
         const nextUserId = session?.user?.id ?? null;
+        const first = !started;
+        started = true;
+        if (!first && nextUserId === currentUserId) {
+          // token refresh or same sign-in again: keep the profile and every loaded page as they are
+          if (session?.user) setUser(session.user as unknown as SupabaseAuthUser);
+          return;
+        }
+        const requestId = ++profileRequest;
         if (nextUserId !== currentUserId) {
           currentUserId = nextUserId;
           clearAuthTokenCache();
-          qc.clear(); // nothing cached for the previous user may show for the next one
+          // nothing cached for the previous user may show for the next one; on the very first event
+          // nothing belongs to anyone else (requests already carried this session's token), so keep it
+          if (!first) qc.clear();
           setAppUser(null);
         }
         setIsAuthLoading(true);
