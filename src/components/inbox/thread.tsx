@@ -1,8 +1,9 @@
 // The parts a 1:1 conversation and a group thread share: full-height layout, header, message list, composer.
 import React, { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock3, SendHorizontal } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock3, SendHorizontal, SmilePlus } from 'lucide-react';
 import { clusterPos, groupByDay, isEmojiOnly, linkParts, MAX_MESSAGE, type ChatMessage } from '../../lib/inbox';
+import { DELETED_TEXT, mentionParts, REMOVED_TEXT } from '../../lib/messages';
 
 export function useIsDesktop() {
   const mq = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
@@ -80,7 +81,7 @@ export function ThreadHeader({ avatar, title, subtitle, to, onTitleClick, action
 export function ThreadBody({ scroll, children }: { scroll: ReturnType<typeof useChatScroll>; children: React.ReactNode }) {
   return (
     <div className="relative min-h-0 flex-1">
-      <div ref={scroll.box} onScroll={scroll.onScroll} className="h-full overflow-y-auto overscroll-contain bg-canvas px-3 py-3 md:px-6">{children}</div>
+      <div ref={scroll.box} onScroll={scroll.onScroll} data-thread-scroll className="h-full overflow-y-auto overscroll-contain bg-canvas px-3 py-3 md:px-6">{children}</div>
       {scroll.away && (
         <button type="button" onClick={scroll.toBottom} aria-label="Jump to latest message"
           className="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full border border-line bg-surface text-ink shadow-card hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">
@@ -137,10 +138,25 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'nume
 const NAME_COLORS = ['#E5484D', '#0D74CE', '#2B9A66', '#D9600F', '#8E4EC6', '#0E8A7E'];
 const nameColor = (n: string) => NAME_COLORS[[...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % NAME_COLORS.length];
 
-function Text({ content }: { content: string }) {
+/** Scrolls a loaded message into view and flashes it; false when it isn't on the loaded pages. */
+export function jumpTo(box: HTMLElement, id: string): boolean {
+  const li = box.querySelector<HTMLElement>(`[data-mid="${CSS.escape(id)}"]`);
+  const bubble = li?.querySelector<HTMLElement>('[data-bubble]');
+  if (!li || !bubble) return false;
+  li.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  bubble.classList.add('ring-2', 'ring-brand', 'ring-offset-2', 'ring-offset-canvas');
+  setTimeout(() => bubble.classList.remove('ring-2', 'ring-brand', 'ring-offset-2', 'ring-offset-canvas'), 1200);
+  return true;
+}
+
+function Text({ content, names, mine }: { content: string; names?: Set<string>; mine: boolean }) {
   return <>{linkParts(content).map((p, i) => (p.href
     ? <a key={i} href={p.href} target="_blank" rel="noopener noreferrer nofollow ugc" className="break-all underline underline-offset-2">{p.text}</a>
-    : <Fragment key={i}>{p.text}</Fragment>))}</>;
+    : <Fragment key={i}>{names?.size
+      ? mentionParts(p.text, names).map((q, j) => (q.mention
+        ? <span key={j} className={`font-semibold ${mine ? 'underline underline-offset-2' : 'text-brand'}`}>{q.text}</span>
+        : <Fragment key={j}>{q.text}</Fragment>))
+      : p.text}</Fragment>))}</>;
 }
 
 function Status({ m, seen }: { m: ChatMessage; seen?: boolean }) {
@@ -152,14 +168,131 @@ function Status({ m, seen }: { m: ChatMessage; seen?: boolean }) {
     : <><Check className="h-3.5 w-3.5" aria-hidden /><span className="sr-only">Sent</span></>;
 }
 
+export interface MessageHandlers {
+  mentionNames?: Set<string>;
+  onReact?: (m: ChatMessage, emoji: string) => void;
+  onOpenMenu?: (m: ChatMessage) => void;
+  onReply?: (m: ChatMessage) => void;
+  /** The replied-to message isn't on the loaded pages. */
+  onMissing?: (id: string) => void;
+}
+
+const SWIPE = 56;
+const PRESS_MS = 450;
+
+/** Long-press opens the menu, a right swipe replies; vertical moves stay scrolling. */
+function useGestures(m: ChatMessage, h: MessageHandlers) {
+  const st = useRef<{ x: number; y: number; dx: number; timer?: number; el?: HTMLElement; off?: boolean } | null>(null);
+  const reset = () => {
+    const s = st.current;
+    if (!s) return;
+    clearTimeout(s.timer);
+    if (s.el) { s.el.style.transition = 'transform 150ms'; s.el.style.transform = ''; }
+    st.current = null;
+  };
+  if (m.pending || m.is_system) return {};
+  return {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.pointerType === 'mouse') return;
+      const el = e.currentTarget;
+      st.current = { x: e.clientX, y: e.clientY, dx: 0, el, timer: window.setTimeout(() => { reset(); h.onOpenMenu?.(m); }, PRESS_MS) };
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      const s = st.current;
+      if (!s || s.off) return;
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) clearTimeout(s.timer);
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { s.off = true; return reset(); }
+      if (!h.onReply || m.deleted) return;
+      s.dx = Math.max(0, dx);
+      if (s.el) { s.el.style.transition = ''; s.el.style.transform = `translateX(${Math.min(s.dx, 72)}px)`; }
+    },
+    onPointerUp: () => { const fire = (st.current?.dx ?? 0) > SWIPE; reset(); if (fire) h.onReply?.(m); },
+    onPointerCancel: reset,
+    onContextMenu: (e: React.MouseEvent) => { if (h.onOpenMenu) { e.preventDefault(); h.onOpenMenu(m); } },
+  };
+}
+
+function MessageRow({ m, top, bottom, group, seen, h }: { m: ChatMessage; top: boolean; bottom: boolean; group?: boolean; seen?: boolean; h: MessageHandlers }) {
+  const gestures = useGestures(m, h);
+  const big = !m.deleted && !m.replyTo && isEmojiOnly(m.content);
+  const metaInner = <>{m.editedAt && !m.deleted && <span className="mr-1">edited</span>}{time(m.created_at)}<Status m={m} seen={seen} /></>;
+  const metaCls = 'inline-flex items-center gap-0.5 whitespace-nowrap text-[11px] leading-none';
+  const meta = <span className={`${metaCls} text-ink-muted`}>{metaInner}</span>;
+  // the corners facing the sender's other messages are tight, the outer ones round
+  const r = m.mine
+    ? `rounded-[18px] ${top ? 'rounded-tr-[5px]' : ''} ${bottom ? 'rounded-br-[5px]' : ''}`
+    : `rounded-[18px] ${top ? 'rounded-tl-[5px]' : ''} ${bottom ? 'rounded-bl-[5px]' : ''}`;
+  const tone = m.deleted
+    ? 'border border-line/60 bg-surface text-ink-muted italic'
+    : m.mine ? 'bg-brand text-white'
+    : m.mentionsMe ? 'border border-brand/30 bg-brand/10 text-ink' : 'border border-line/60 bg-surface text-ink';
+  const onMeta = m.mine && !m.deleted ? 'text-white/75' : 'text-ink-muted';
+  const reply = m.replyTo;
+  const jump = (e: React.MouseEvent<HTMLElement>, id: string) => {
+    e.stopPropagation();
+    const box = e.currentTarget.closest<HTMLElement>('[data-thread-scroll]');
+    if (!box || !jumpTo(box, id)) h.onMissing?.(id);
+  };
+  const reactions = m.reactions ?? [];
+  const menuBtn = h.onOpenMenu && !m.pending && (
+    <button type="button" onClick={() => h.onOpenMenu!(m)} aria-label="Message actions"
+      className="hidden h-7 w-7 shrink-0 place-items-center self-center rounded-full text-ink-muted opacity-0 transition-opacity hover:bg-surface group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-brand md:grid">
+      <SmilePlus className="h-4 w-4" aria-hidden />
+    </button>
+  );
+  return (
+    <li data-mid={m.id} className={`group flex flex-col ${m.mine ? 'items-end' : 'items-start'} ${top ? 'mt-0.5' : 'mt-2'} ${m.pending ? 'opacity-80' : ''}`}>
+      {group && !m.mine && m.senderName && !top && <span className="mb-0.5 px-3 text-[12px] font-semibold" style={{ color: nameColor(m.senderName) }}>{m.senderName}</span>}
+      <div className={`flex w-full items-center gap-1 ${m.mine ? 'flex-row-reverse' : ''}`}>
+        {big ? (
+          <div data-bubble {...gestures} className={`touch-pan-y select-none px-1 text-[40px] leading-[1.15] ${r} ${m.mine ? 'text-right' : ''}`}>{m.content}<span className="mt-0.5 block">{meta}</span></div>
+        ) : (
+          <div data-bubble {...gestures} className={`relative max-w-[78%] touch-pan-y whitespace-pre-wrap break-words px-3 py-[7px] text-[15px] leading-[21px] md:max-w-[65%] md:select-text ${r} ${tone}`}>
+            {reply && (
+              <button type="button" onClick={(e) => jump(e, reply.id)}
+                className={`mb-1 block w-full min-w-0 rounded-lg border-l-[3px] px-2 py-1 text-left text-[13px] leading-[18px] ${m.mine ? 'border-white/70 bg-white/15' : 'bg-canvas'}`}
+                style={!m.mine && reply.senderName ? { borderLeftColor: nameColor(reply.senderName) } : undefined}>
+                {reply.unavailable
+                  ? <span className="italic opacity-80">Original message unavailable</span>
+                  : <>
+                      <span className="block truncate font-semibold" style={!m.mine && reply.senderName ? { color: nameColor(reply.senderName) } : undefined}>{reply.senderName ?? 'Message'}</span>
+                      <span className={`line-clamp-2 ${reply.deleted ? 'italic opacity-80' : 'opacity-90'}`}>{reply.deleted ? DELETED_TEXT : reply.snippet}</span>
+                    </>}
+              </button>
+            )}
+            {m.deleted ? (m.deletedByAdmin ? REMOVED_TEXT : DELETED_TEXT) : <Text content={m.content} names={h.mentionNames} mine={m.mine} />}
+            {/* invisible copy reserves room on the last line; the visible one sits in the corner (WhatsApp layout) */}
+            <span aria-hidden className={`${metaCls} invisible ml-2 align-bottom`}>{metaInner}</span>
+            <span className={`${metaCls} absolute bottom-[7px] right-3 ${onMeta}`}>{metaInner}</span>
+          </div>
+        )}
+        {menuBtn}
+      </div>
+      {reactions.length > 0 && (
+        <div className={`relative z-[1] -mt-1.5 flex min-h-6 flex-wrap gap-1 px-2 ${m.mine ? 'justify-end' : ''}`}>
+          {reactions.map((x) => (
+            <button key={x.emoji} type="button" disabled={!h.onReact || m.deleted} onClick={() => h.onReact?.(m, x.emoji)}
+              title={x.names?.length ? x.names.join(', ') : undefined}
+              aria-label={`${x.emoji} ${x.count}${x.mine ? ', including you' : ''}`} aria-pressed={x.mine}
+              className={`inline-flex h-6 items-center gap-0.5 rounded-full border px-1.5 text-[12px] leading-none shadow-sm ${x.mine ? 'border-brand/50 bg-brand/10 text-brand' : 'border-line bg-surface text-ink'} focus-visible:outline-2 focus-visible:outline-brand`}>
+              <span>{x.emoji}</span>{x.count > 1 && <span className="tabular-nums">{x.count}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
 /** Messages grouped by day (sticky date pill) and by sender runs, WhatsApp-style time and ticks inside each bubble. */
-export function MessageList({ messages, seenAt, group }: { messages: ChatMessage[]; seenAt?: string | null; group?: boolean }) {
+export function MessageList({ messages, seenAt, group, ...h }: { messages: ChatMessage[]; seenAt?: string | null; group?: boolean } & MessageHandlers) {
   const seen = (m: ChatMessage) => (group ? undefined : !!seenAt && new Date(seenAt) >= new Date(m.created_at));
   return (
     <>
       {groupByDay(messages).map((d) => (
         <section key={d.key} aria-label={d.label}>
-          <div className="sticky top-0 z-[1] flex justify-center py-2">
+          <div className="sticky top-0 z-[2] flex justify-center py-2">
             <span className="rounded-full bg-surface/90 px-3 py-1 text-[12px] font-medium text-ink-muted shadow-sm backdrop-blur">{d.label}</span>
           </div>
           <ul>
@@ -168,29 +301,7 @@ export function MessageList({ messages, seenAt, group }: { messages: ChatMessage
                 return <li key={m.id} className="my-2 flex justify-center"><span className="max-w-[85%] rounded-xl bg-surface/90 px-3 py-1.5 text-center text-[12.5px] text-ink-muted">{m.content.replace(/^System:\s*/, '')}</span></li>;
               }
               const { top, bottom } = clusterPos(d.items, i);
-              const big = isEmojiOnly(m.content);
-              const metaInner = <>{time(m.created_at)}<Status m={m} seen={seen(m)} /></>;
-              const metaCls = 'inline-flex items-center gap-0.5 whitespace-nowrap text-[11px] leading-none';
-              const meta = <span className={`${metaCls} text-ink-muted`}>{metaInner}</span>;
-              // the corners facing the sender's other messages are tight, the outer ones round
-              const r = m.mine
-                ? `rounded-[18px] ${top ? 'rounded-tr-[5px]' : ''} ${bottom ? 'rounded-br-[5px]' : ''}`
-                : `rounded-[18px] ${top ? 'rounded-tl-[5px]' : ''} ${bottom ? 'rounded-bl-[5px]' : ''}`;
-              return (
-                <li key={m.id} className={`flex flex-col ${m.mine ? 'items-end' : 'items-start'} ${top ? 'mt-0.5' : 'mt-2'} ${m.pending ? 'opacity-80' : ''}`}>
-                  {group && !m.mine && m.senderName && !top && <span className="mb-0.5 px-3 text-[12px] font-semibold" style={{ color: nameColor(m.senderName) }}>{m.senderName}</span>}
-                  {big ? (
-                    <p className={`px-1 text-[40px] leading-[1.15] ${m.mine ? 'text-right' : ''}`}>{m.content}<span className="mt-0.5 block">{meta}</span></p>
-                  ) : (
-                    <p className={`relative max-w-[78%] whitespace-pre-wrap break-words px-3 py-[7px] text-[15px] leading-[21px] md:max-w-[65%] ${r} ${m.mine ? 'bg-brand text-white' : 'border border-line/60 bg-surface text-ink'}`}>
-                      <Text content={m.content} />
-                      {/* invisible copy reserves room on the last line; the visible one sits in the corner (WhatsApp layout) */}
-                      <span aria-hidden className={`${metaCls} invisible ml-2 align-bottom`}>{metaInner}</span>
-                      <span className={`${metaCls} absolute bottom-[7px] right-3 ${m.mine ? 'text-white/75' : 'text-ink-muted'}`}>{metaInner}</span>
-                    </p>
-                  )}
-                </li>
-              );
+              return <Fragment key={m.id}><MessageRow m={m} top={top} bottom={bottom} group={group} seen={seen(m)} h={h} /></Fragment>;
             })}
           </ul>
         </section>

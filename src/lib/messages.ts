@@ -4,6 +4,8 @@ import type { ChatMessage, Reaction } from './inbox';
 export const REACTIONS = ['❤️', '😂', '👍', '😮', '😢', '🙏'] as const;
 export const EDIT_WINDOW_MS = 15 * 60 * 1000;
 export const DELETE_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const DELETED_TEXT = 'This message was deleted';
+export const REMOVED_TEXT = 'Removed by an admin';
 
 const live = (m: ChatMessage) => !m.is_system && !m.deleted && !m.pending;
 const age = (m: ChatMessage, now: number) => now - new Date(m.created_at).getTime();
