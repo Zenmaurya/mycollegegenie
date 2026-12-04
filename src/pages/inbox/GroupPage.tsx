@@ -7,7 +7,8 @@ import { MAX_GROUP_NAME, mergeMessages, type ChatMessage } from '../../lib/inbox
 import { InboxService, type GroupMember, type GroupThread } from '../../services/inboxService';
 import { ReportSheet } from '../../components/communities/ReportSheet';
 import { Composer, Dock, MessageList, ThreadBody, ThreadHeader, threadShell, useChatScroll, useIsDesktop, usePendingSend } from '../../components/inbox/thread';
-import { activityLine, policyBadge } from '../../lib/groupDiscovery';
+import { activityLine, policyBadge, type GroupInput } from '../../lib/groupDiscovery';
+import { GroupSettingsFields } from '../../components/inbox/GroupSettingsFields';
 import { trackEvent } from '../../lib/monitoring';
 import { MemberPicker } from '../../components/inbox/pickers';
 import { Avatar } from '../../components/ui/Avatar';
@@ -80,12 +81,22 @@ function GroupInfoSheet({ id, thread, onClose, onChanged, onLeave, onReport }: {
   const [name, setName] = useState(group.name);
   const [adding, setAdding] = useState(false);
   const [ids, setIds] = useState<string[]>([]);
+  const initial: GroupInput = { name: group.name, description: group.description ?? '', category: group.category ?? '', joinPolicy: group.joinPolicy, communityId: group.communityId ?? undefined };
+  const [settings, setSettings] = useState<GroupInput>(initial);
+  const options = useQuery({ queryKey: ['inbox', 'policy-options'], queryFn: InboxService.policyOptions, staleTime: 60_000, enabled: admin });
   const act = useMutation({
     mutationFn: (run: () => Promise<unknown>) => run(),
     onSuccess: onChanged,
     onError: (e) => toast.error(errText(e)),
   });
   const rename = (e: FormEvent) => { e.preventDefault(); if (name.trim() && name.trim() !== group.name) act.mutate(() => InboxService.updateGroup(id, { name: name.trim() })); };
+  // send only what changed: re-sending a society policy I don't run would be refused
+  const changes: Partial<GroupInput> = {};
+  if ((settings.description ?? '').trim() !== (initial.description ?? '').trim()) changes.description = (settings.description ?? '').trim();
+  if (settings.category !== initial.category) changes.category = settings.category;
+  if (settings.joinPolicy !== initial.joinPolicy || settings.communityId !== initial.communityId) Object.assign(changes, { joinPolicy: settings.joinPolicy, communityId: settings.communityId });
+  const dirty = Object.keys(changes).length > 0;
+  const saveSettings = () => act.mutate(() => InboxService.updateGroup(id, changes));
   const add = () => act.mutate(async () => { await InboxService.addMembers(id, ids); setIds([]); setAdding(false); });
 
   const memberMenu = (m: GroupMember) => [
@@ -114,6 +125,13 @@ function GroupInfoSheet({ id, thread, onClose, onChanged, onLeave, onReport }: {
             <Button type="submit" variant="secondary" disabled={!name.trim() || name.trim() === group.name || act.isPending}>Save</Button>
           </form>
         )}
+        {admin && (
+          <div className="space-y-2">
+            <GroupSettingsFields value={settings} onChange={setSettings} options={options.data} />
+            <Button variant="secondary" className="w-full" disabled={!dirty} loading={act.isPending} onClick={saveSettings}>Save settings</Button>
+          </div>
+        )}
+        {!admin && group.description && <p className="break-words text-[14px] text-ink">{group.description}</p>}
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-[15px] font-bold text-ink">{members.length} member{members.length === 1 ? '' : 's'}</h3>
           {admin && <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>Add people</Button>}
