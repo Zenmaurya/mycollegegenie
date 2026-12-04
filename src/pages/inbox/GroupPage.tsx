@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { UNREAD_KEY } from '../../hooks/useInboxBadge';
 import { MAX_GROUP_NAME, mergeMessages, type ChatMessage } from '../../lib/inbox';
@@ -89,15 +88,8 @@ function GroupInfoSheet({ id, thread, onClose, onChanged, onLeave, onReport }: {
   );
 }
 
-/** A group's picture: its initial on the brand tint, with a small people badge. */
-export function GroupAvatar({ name, big }: { name: string; big?: boolean }) {
-  return (
-    <span className="relative inline-flex shrink-0">
-      <Avatar name={name} size={big ? 'lg' : 'md'} />
-      <span className="absolute -bottom-0.5 -right-0.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-brand text-white ring-2 ring-surface"><Users className="h-2.5 w-2.5" aria-hidden /></span>
-    </span>
-  );
-}
+import { GroupAvatar } from '../../components/inbox/GroupAvatar';
+export { GroupAvatar };
 
 function GroupThreadView({ id }: { id: string }) {
   const qc = useQueryClient();
