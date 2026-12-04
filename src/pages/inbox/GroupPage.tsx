@@ -34,7 +34,7 @@ function GroupInfoSheet({ id, thread, onClose, onChanged, onLeave, onReport }: {
     onSuccess: onChanged,
     onError: (e) => toast.error(errText(e)),
   });
-  const rename = (e: FormEvent) => { e.preventDefault(); if (name.trim() && name.trim() !== group.name) act.mutate(() => InboxService.renameGroup(id, name.trim())); };
+  const rename = (e: FormEvent) => { e.preventDefault(); if (name.trim() && name.trim() !== group.name) act.mutate(() => InboxService.updateGroup(id, { name: name.trim() })); };
   const add = () => act.mutate(async () => { await InboxService.addMembers(id, ids); setIds([]); setAdding(false); });
 
   const memberMenu = (m: GroupMember) => [

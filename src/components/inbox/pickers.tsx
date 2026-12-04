@@ -64,7 +64,7 @@ export function NewGroupSheet({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('');
   const [ids, setIds] = useState<string[]>([]);
   const create = useMutation({
-    mutationFn: () => InboxService.createGroup(name.trim(), ids),
+    mutationFn: () => InboxService.createGroup({ name: name.trim(), memberIds: ids }),
     onSuccess: (g) => { void qc.invalidateQueries({ queryKey: ['inbox'] }); onClose(); navigate(`/inbox/g/${encodeURIComponent(g.id)}`); },
     onError: (e) => toast.error(errText(e)),
   });

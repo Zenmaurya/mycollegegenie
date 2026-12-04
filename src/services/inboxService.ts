@@ -1,5 +1,6 @@
 import { fetchWithAuth } from '../lib/apiClient';
 import type { ChatMessage, InboxNotification } from '../lib/inbox';
+import type { DiscoverGroup, GroupInfo, GroupInput, JoinPolicy, PolicyOptions } from '../lib/groupDiscovery';
 
 export interface Conversation {
   id: string; kind: 'listing' | 'direct'; requestStatus: 'accepted' | 'pending';
@@ -11,7 +12,11 @@ export interface Conversation {
 export interface GroupSummary { id: string; name: string; memberCount: number; unread: boolean; lastMessage: string | null; lastMessageAt: string | null }
 export interface PickPerson { id: string; username: string | null; displayName: string; photoUrl: string | null }
 export interface GroupMember extends PickPerson { role: 'admin' | 'member'; me: boolean }
-export interface GroupThread { group: { id: string; name: string; myRole: 'admin' | 'member' }; members: GroupMember[]; hasMore: boolean; messages: ChatMessage[] }
+export interface GroupThread {
+  group: { id: string; name: string; myRole: 'admin' | 'member'; description: string | null; category: string | null; joinPolicy: JoinPolicy; communityId: string | null };
+  members: GroupMember[]; hasMore: boolean; messages: ChatMessage[];
+}
+export interface GroupPreview { group: GroupInfo; canJoin: boolean; reason: string | null; messages: ChatMessage[] }
 export type ConversationHeader = Pick<Conversation, 'id' | 'kind' | 'requestStatus' | 'other' | 'listing'>;
 export interface MessagesPage {
   status: string; kind: 'listing' | 'direct'; requestStatus: string; hasMore: boolean; messages: ChatMessage[];
@@ -44,10 +49,14 @@ export const InboxService = {
 
   groups: async (): Promise<GroupSummary[]> => (await fetchWithAuth(fresh('/api/chat/groups'))).items ?? [],
   addable: async (groupId?: string): Promise<PickPerson[]> => (await fetchWithAuth(fresh(`/api/chat/groups/addable${groupId ? `?groupId=${encodeURIComponent(groupId)}` : ''}`))).items ?? [],
-  createGroup: (name: string, memberIds: string[]): Promise<{ id: string }> => post('/api/chat/groups', { name, memberIds }),
+  createGroup: (input: GroupInput): Promise<{ id: string }> => post('/api/chat/groups', input),
   groupThread: (id: string, before?: string): Promise<GroupThread> => fetchWithAuth(fresh(`${grp(id)}/messages${before ? `?before=${encodeURIComponent(before)}` : ''}`)),
   sendGroup: (id: string, content: string) => post(`${grp(id)}/messages`, { content }),
-  renameGroup: (id: string, name: string) => fetchWithAuth(grp(id), { method: 'PATCH', body: JSON.stringify({ name }) }),
+  updateGroup: (id: string, input: Partial<GroupInput>) => fetchWithAuth(grp(id), { method: 'PATCH', body: JSON.stringify(input) }),
+  discoverGroups: async (limit?: number): Promise<DiscoverGroup[]> => (await fetchWithAuth(fresh(`/api/chat/groups/discover${limit ? `?limit=${limit}` : ''}`))).items ?? [],
+  groupPreview: (id: string): Promise<GroupPreview> => fetchWithAuth(fresh(`${grp(id)}/preview`)),
+  joinGroup: (id: string): Promise<{ id: string }> => post(`${grp(id)}/join`),
+  policyOptions: (): Promise<PolicyOptions> => fetchWithAuth(fresh('/api/chat/groups/policy-options')),
   addMembers: (id: string, userIds: string[]) => post(`${grp(id)}/members`, { userIds }),
   removeMember: (id: string, userId: string) => fetchWithAuth(`${grp(id)}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
   makeAdmin: (id: string, userId: string) => post(`${grp(id)}/admins/${encodeURIComponent(userId)}`),
