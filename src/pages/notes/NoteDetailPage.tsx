@@ -121,7 +121,7 @@ export function NoteDetailPage() {
           ) : (
             // The API hides links from logged-out viewers (shared links land here): show the first page and a way in.
             <div className="relative overflow-hidden rounded-card border border-line bg-surface">
-              {note.thumbnailUrl && <img src={note.thumbnailUrl} alt="" className="max-h-[420px] w-full object-cover object-top" />}
+              {note.thumbnailUrl && <img src={note.thumbnailUrl} alt="" className="aspect-[16/9] max-h-[420px] w-full object-cover object-top" />}
               <div className={`${note.thumbnailUrl ? 'absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface via-surface/95 to-transparent pt-16' : ''} p-4 text-center`}>
                 <p className="text-[17px] font-bold text-ink">Log in free to open the full {note.type === 'PYQ' ? 'paper' : 'file'}</p>
                 <p className="mb-3 text-[13px] text-ink-muted">Takes 10 seconds. Download, save and rate it.</p>

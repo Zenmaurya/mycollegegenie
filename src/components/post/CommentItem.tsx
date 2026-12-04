@@ -32,9 +32,10 @@ export function CommentItem(props: Props): ReactElement {
   const btn = 'flex min-h-11 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-ink-muted hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50';
 
   return (
-    <li className={node.depth > 1 ? 'mt-2 border-l-2 border-line pl-3' : 'mt-3'}>
+    <li className={node.depth > 1 ? 'mt-2 border-l-2 border-line pl-2 sm:pl-3' : 'mt-3'}>
       <div className="flex gap-2">
-        <Avatar name={node.authorName || 'Student'} size="sm" />
+        {/* nested replies drop the avatar on phones so the text column keeps its width */}
+        <span className={node.depth > 1 ? 'hidden sm:block' : ''}><Avatar src={node.authorPhoto} name={node.authorName || 'Student'} size="sm" /></span>
         <div className="min-w-0 flex-1">
           <div className={`rounded-card px-3 py-2 ${isBest ? 'border-2 border-ink bg-surface' : 'bg-canvas'}`}>
             <div className="flex flex-wrap items-center gap-x-2 text-[13px] text-ink-muted">

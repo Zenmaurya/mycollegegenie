@@ -108,7 +108,7 @@ function PostCardImpl({ post, isSaved, onToggleSave }: { post: ForumPost; isSave
             </>
           ) : (
             <>
-              <Avatar name={post.authorName || 'Student'} size="sm" />
+              <Avatar src={post.authorPhoto} name={post.authorName || 'Student'} size="sm" />
               <UserLink username={post.authorUsername} className="inline-flex min-w-0 items-center truncate font-semibold text-ink">{post.authorName || 'Student'}</UserLink>
             </>
           )}

@@ -157,7 +157,7 @@ export function EventPage() {
         </p>
       )}
 
-      {e.poster_url && <img src={e.poster_url} alt={`Poster for ${e.title}`} className="max-h-[480px] w-full rounded-card bg-canvas object-contain" />}
+      {e.poster_url && <img src={e.poster_url} alt={`Poster for ${e.title}`} className="aspect-[4/3] max-h-[480px] w-full rounded-card bg-canvas object-contain" />}
 
       <header className="space-y-2">
         <Badge>{e.type}</Badge>

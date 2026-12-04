@@ -50,7 +50,7 @@ export function PostPage() {
   const postKey = ['post', id];
   const commentsKey = ['comments', id];
   const { data: post, isLoading, isError, refetch } = useQuery({ queryKey: postKey, queryFn: () => ForumService.getPost(id), enabled: !!id, retry: 1 });
-  const { data: comments = [] } = useQuery({ queryKey: commentsKey, queryFn: () => ForumService.getComments(id), enabled: !!id });
+  const { data: comments = [], isLoading: commentsLoading } = useQuery({ queryKey: commentsKey, queryFn: () => ForumService.getComments(id), enabled: !!id });
   const { data: related = [] } = useQuery({
     queryKey: ['related', post?.topic],
     queryFn: () => ForumService.getPosts(undefined, post!.topic, 6),
@@ -179,7 +179,7 @@ export function PostPage() {
         </div>
         <article className="px-4 pb-3 pt-4">
           <header className="mb-3 flex items-center gap-x-1.5 whitespace-nowrap text-[13px] text-ink-muted">
-            <Avatar name={post.authorName || 'Student'} size="sm" />
+            <Avatar src={post.authorPhoto} name={post.authorName || 'Student'} size="sm" />
             <UserLink username={post.authorUsername} className="inline-flex items-center font-semibold text-ink">{post.authorName || 'Student'}</UserLink>
             {post.course && <><span aria-hidden className="hidden sm:inline">·</span><span className="hidden truncate sm:inline">{post.course}</span></>}
             <span aria-hidden>·</span><time dateTime={post.createdAt}>{timeAgo(post.createdAt)}</time>
@@ -199,7 +199,7 @@ export function PostPage() {
 
         <section id="comments" aria-label="Comments" className="scroll-mt-14 border-t border-line/70 px-4 pb-2 pt-3">
           <h2 className="flex items-center justify-between text-[15px] font-bold text-ink">
-            {comments.length} {comments.length === 1 ? 'comment' : 'comments'}
+            {commentsLoading ? 'Comments' : `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}`}
             <label className="flex items-center gap-1 text-[13px] font-semibold text-ink-muted">
               <span className="sr-only">Sort comments</span>
               <select value={sort} onChange={(e) => setSort(e.target.value as CommentSort)} className="h-9 rounded-full border border-line/70 bg-transparent px-3 text-ink focus-visible:outline-2 focus-visible:outline-brand">
@@ -208,7 +208,11 @@ export function PostPage() {
               </select>
             </label>
           </h2>
-          {comments.length === 0 ? (
+          {commentsLoading ? (
+            <div className="min-h-32 space-y-3 pt-3" role="status" aria-label="Loading comments">
+              {[0, 1].map((i) => <div key={i} className="h-16 animate-pulse rounded-card bg-canvas" />)}
+            </div>
+          ) : comments.length === 0 ? (
             <EmptyState title="No comments yet" body="Be the first to reply." />
           ) : (
             <ul>{tree.best && row(tree.best, true)}{tree.roots.map((n) => row(n))}</ul>

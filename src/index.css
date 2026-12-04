@@ -62,6 +62,7 @@ button, a, input, select, textarea {
 }
 
 html {
+  scrollbar-gutter: stable; /* no width jump when the scrollbar appears */
   scroll-behavior: auto;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
@@ -87,11 +88,11 @@ body {
   }
 }
 
-/* Keep repeated page sections cheap to paint while preserving their layout footprint. */
-main > section,
-main > div > section {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 520px;
+/* Long words/URLs/user text wrap inside their box instead of spilling out (base layer so utilities win). */
+@layer base {
+  body { overflow-wrap: anywhere; }
+  img, video, svg, canvas { max-width: 100%; }
+  pre, code { overflow-wrap: normal; }
 }
 
 /* Form fields keep a 44px minimum. Buttons and links size themselves (min-h-11 where a big tap target is needed):
