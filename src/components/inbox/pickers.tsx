@@ -6,6 +6,8 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { MAX_GROUP_NAME, matchesQuery } from '../../lib/inbox';
 import { InboxService, type PickPerson } from '../../services/inboxService';
 import { PeopleService } from '../../services/peopleService';
+import type { GroupInput } from '../../lib/groupDiscovery';
+import { GroupSettingsFields } from './GroupSettingsFields';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/button';
 import { Sheet } from '../ui/Sheet';
@@ -63,12 +65,16 @@ export function NewGroupSheet({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState('');
   const [ids, setIds] = useState<string[]>([]);
+  const [settings, setSettings] = useState<GroupInput>({ name: '', joinPolicy: 'private' });
+  const options = useQuery({ queryKey: ['inbox', 'policy-options'], queryFn: InboxService.policyOptions, staleTime: 60_000 });
+  const open = settings.joinPolicy !== 'private';
+  const ready = !!name.trim() && (open || ids.length > 0);
   const create = useMutation({
-    mutationFn: () => InboxService.createGroup(name.trim(), ids),
+    mutationFn: () => InboxService.createGroup({ ...settings, description: settings.description?.trim() || undefined, category: settings.category || undefined, name: name.trim(), memberIds: ids }),
     onSuccess: (g) => { void qc.invalidateQueries({ queryKey: ['inbox'] }); onClose(); navigate(`/inbox/g/${encodeURIComponent(g.id)}`); },
     onError: (e) => toast.error(errText(e)),
   });
-  const submit = (e: FormEvent) => { e.preventDefault(); if (name.trim() && ids.length && !create.isPending) create.mutate(); };
+  const submit = (e: FormEvent) => { e.preventDefault(); if (ready && !create.isPending) create.mutate(); };
   return (
     <Sheet open onClose={onClose} title="New group" dismissible={!create.isPending}>
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
@@ -77,10 +83,11 @@ export function NewGroupSheet({ onClose }: { onClose: () => void }) {
             <label htmlFor="group-name" className="mb-1 block text-[13px] font-semibold text-ink">Group name</label>
             <input id="group-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_GROUP_NAME} className={input} />
           </div>
+          <GroupSettingsFields value={settings} onChange={setSettings} options={options.data} />
           <MemberPicker selected={ids} onChange={setIds} />
         </div>
         <div className="border-t border-line p-3">
-          <Button type="submit" className="w-full" disabled={!name.trim() || !ids.length} loading={create.isPending}>{ids.length ? `Create group (${ids.length + 1} members)` : 'Create group'}</Button>
+          <Button type="submit" className="w-full" disabled={!ready} loading={create.isPending}>{ids.length ? `Create group (${ids.length + 1} members)` : 'Create group'}</Button>
         </div>
       </form>
     </Sheet>

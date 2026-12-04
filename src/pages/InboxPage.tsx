@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useInboxBadge, UNREAD_KEY } from '../hooks/useInboxBadge';
 import { chatRows, formatTimeShort, matchesQuery, notificationHref, type ChatRow, type InboxNotification } from '../lib/inbox';
 import { NewGroupSheet, NewMessageSheet } from '../components/inbox/pickers';
+import { DiscoverStrip } from '../components/inbox/DiscoverGroupCard';
 import { InboxService, type Conversation } from '../services/inboxService';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/button';
@@ -66,6 +67,7 @@ function Chats({ activeId, onNew }: { activeId?: string; onNew: (s: 'message' | 
 
   return (
     <div>
+      <DiscoverStrip />
       {groups.isError && <p role="alert" className="px-4 pt-2 text-[13px] text-danger">Could not load your groups.</p>}
       {all.length > 0 && (
         <div className="px-4 pb-1 pt-3">

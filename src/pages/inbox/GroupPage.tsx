@@ -1,13 +1,15 @@
 import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { UNREAD_KEY } from '../../hooks/useInboxBadge';
 import { MAX_GROUP_NAME, mergeMessages, type ChatMessage } from '../../lib/inbox';
 import { InboxService, type GroupMember, type GroupThread } from '../../services/inboxService';
 import { ReportSheet } from '../../components/communities/ReportSheet';
-import { Composer, MessageList, ThreadBody, ThreadHeader, threadShell, useChatScroll, useIsDesktop, usePendingSend } from '../../components/inbox/thread';
+import { Composer, Dock, MessageList, ThreadBody, ThreadHeader, threadShell, useChatScroll, useIsDesktop, usePendingSend } from '../../components/inbox/thread';
+import { activityLine, policyBadge, type GroupInput } from '../../lib/groupDiscovery';
+import { GroupSettingsFields } from '../../components/inbox/GroupSettingsFields';
+import { trackEvent } from '../../lib/monitoring';
 import { MemberPicker } from '../../components/inbox/pickers';
 import { Avatar } from '../../components/ui/Avatar';
 import { Badge } from '../../components/ui/Badge';
@@ -20,6 +22,58 @@ import { CONVERSATIONS_KEY, InboxPage } from '../InboxPage';
 
 const status = (e: unknown) => (e as { status?: number } | null)?.status;
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.');
+const HELLO = '👋 Hi everyone!';
+const notAvailable = <EmptyState title="This group isn't available" body="You may no longer be a member." action={<Link to="/inbox" className="font-semibold text-brand hover:underline">Back to inbox</Link>} />;
+
+/** Read-only view of a group I'm not in yet, with a Join bar. */
+function GroupPreviewView({ id, onMember }: { id: string; onMember: () => void }) {
+  const qc = useQueryClient();
+  const [, setParams] = useSearchParams();
+  const q = useQuery({ queryKey: ['inbox', 'group', id, 'preview'], queryFn: () => InboxService.groupPreview(id), retry: false });
+  const p = q.data;
+  const msgs = p?.messages ?? [];
+  const scroll = useChatScroll(msgs[0]?.id, msgs[msgs.length - 1]?.id, false);
+  useEffect(() => { if (status(q.error) === 409) onMember(); }, [q.error]); // joined meanwhile: show the real thread
+  useEffect(() => { if (p) trackEvent('group_preview', { groupId: id }); }, [!!p, id]);
+  const join = useMutation({
+    mutationFn: () => InboxService.joinGroup(id),
+    onSuccess: async () => {
+      trackEvent('group_join', { source: 'preview', groupId: id });
+      setParams({ joined: '1' }, { replace: true });
+      await qc.invalidateQueries({ queryKey: ['inbox'] });
+      onMember();
+    },
+    onError: (e) => toast.error(errText(e)),
+  });
+
+  if (q.isLoading) return <div className={threadShell}><div className="h-[60px] border-b border-line bg-surface" /><div className="flex-1 bg-canvas" /></div>;
+  // 409: I'm a member after all; the thread is reloading, so keep the loading shell instead of flashing "not available"
+  if (status(q.error) === 409) return <div className={threadShell}><div className="h-[60px] border-b border-line bg-surface" /><div className="flex-1 bg-canvas" /></div>;
+  if (!p) return status(q.error) === 404 ? notAvailable
+    : <EmptyState title="Could not load this group" body="Check your connection and try again." action={<Button onClick={() => void q.refetch()}>Try again</Button>} />;
+  const g = p.group;
+  const badge = policyBadge(g);
+  return (
+    <div className={threadShell}>
+      <ThreadHeader avatar={g.photoUrl ? <Avatar src={g.photoUrl} name={g.name} /> : <GroupAvatar name={g.name} />} title={g.name} subtitle={activityLine(g)} />
+      <ThreadBody scroll={scroll}>
+        <div className="flex flex-col items-center gap-1 pb-4 pt-6 text-center">
+          <GroupAvatar name={g.name} big />
+          <p className="mt-1 text-[16px] font-semibold text-ink">{g.name}</p>
+          {badge && <Badge tone="brand">{badge}</Badge>}
+          {g.description && <p className="max-w-sm break-words text-[14px] text-ink">{g.description}</p>}
+          <p className="text-[13px] text-ink-muted">{activityLine(g)}</p>
+        </div>
+        {msgs.length ? <MessageList messages={msgs} group /> : <p className="text-center text-[13px] text-ink-muted">No messages yet. Say hi once you join.</p>}
+      </ThreadBody>
+      <Dock>
+        {p.canJoin
+          ? <Button className="w-full" loading={join.isPending} onClick={() => join.mutate()}>Join group</Button>
+          : <p className="py-2 text-center text-[14px] text-ink-muted">{p.reason ?? "You can't join this group."}</p>}
+      </Dock>
+    </div>
+  );
+}
 
 function GroupInfoSheet({ id, thread, onClose, onChanged, onLeave, onReport }: {
   id: string; thread: GroupThread; onClose: () => void; onChanged: () => void; onLeave: () => void; onReport: (member: GroupMember | null) => void;
@@ -29,12 +83,22 @@ function GroupInfoSheet({ id, thread, onClose, onChanged, onLeave, onReport }: {
   const [name, setName] = useState(group.name);
   const [adding, setAdding] = useState(false);
   const [ids, setIds] = useState<string[]>([]);
+  const initial: GroupInput = { name: group.name, description: group.description ?? '', category: group.category ?? '', joinPolicy: group.joinPolicy, communityId: group.communityId ?? undefined };
+  const [settings, setSettings] = useState<GroupInput>(initial);
+  const options = useQuery({ queryKey: ['inbox', 'policy-options'], queryFn: InboxService.policyOptions, staleTime: 60_000, enabled: admin });
   const act = useMutation({
     mutationFn: (run: () => Promise<unknown>) => run(),
     onSuccess: onChanged,
     onError: (e) => toast.error(errText(e)),
   });
-  const rename = (e: FormEvent) => { e.preventDefault(); if (name.trim() && name.trim() !== group.name) act.mutate(() => InboxService.renameGroup(id, name.trim())); };
+  const rename = (e: FormEvent) => { e.preventDefault(); if (name.trim() && name.trim() !== group.name) act.mutate(() => InboxService.updateGroup(id, { name: name.trim() })); };
+  // send only what changed: re-sending a society policy I don't run would be refused
+  const changes: Partial<GroupInput> = {};
+  if ((settings.description ?? '').trim() !== (initial.description ?? '').trim()) changes.description = (settings.description ?? '').trim();
+  if (settings.category !== initial.category) changes.category = settings.category;
+  if (settings.joinPolicy !== initial.joinPolicy || settings.communityId !== initial.communityId) Object.assign(changes, { joinPolicy: settings.joinPolicy, communityId: settings.communityId });
+  const dirty = Object.keys(changes).length > 0;
+  const saveSettings = () => act.mutate(() => InboxService.updateGroup(id, changes));
   const add = () => act.mutate(async () => { await InboxService.addMembers(id, ids); setIds([]); setAdding(false); });
 
   const memberMenu = (m: GroupMember) => [
@@ -63,6 +127,13 @@ function GroupInfoSheet({ id, thread, onClose, onChanged, onLeave, onReport }: {
             <Button type="submit" variant="secondary" disabled={!name.trim() || name.trim() === group.name || act.isPending}>Save</Button>
           </form>
         )}
+        {admin && (
+          <div className="space-y-2">
+            <GroupSettingsFields value={settings} onChange={setSettings} options={options.data} />
+            <Button variant="secondary" className="w-full" disabled={!dirty} loading={act.isPending} onClick={saveSettings}>Save settings</Button>
+          </div>
+        )}
+        {!admin && group.description && <p className="break-words text-[14px] text-ink">{group.description}</p>}
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-[15px] font-bold text-ink">{members.length} member{members.length === 1 ? '' : 's'}</h3>
           {admin && <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>Add people</Button>}
@@ -89,20 +160,15 @@ function GroupInfoSheet({ id, thread, onClose, onChanged, onLeave, onReport }: {
   );
 }
 
-/** A group's picture: its initial on the brand tint, with a small people badge. */
-export function GroupAvatar({ name, big }: { name: string; big?: boolean }) {
-  return (
-    <span className="relative inline-flex shrink-0">
-      <Avatar name={name} size={big ? 'lg' : 'md'} />
-      <span className="absolute -bottom-0.5 -right-0.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-brand text-white ring-2 ring-surface"><Users className="h-2.5 w-2.5" aria-hidden /></span>
-    </span>
-  );
-}
+import { GroupAvatar } from '../../components/inbox/GroupAvatar';
+export { GroupAvatar };
 
 function GroupThreadView({ id }: { id: string }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const desktop = useIsDesktop();
+  const [params, setParams] = useSearchParams();
+  const joined = params.get('joined') === '1';
   const [older, setOlder] = useState<ChatMessage[]>([]);
   const [olderMore, setOlderMore] = useState<boolean | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -124,7 +190,11 @@ function GroupThreadView({ id }: { id: string }) {
 
   const send = useMutation({ mutationFn: (text: string) => InboxService.sendGroup(id, text) });
   const onSend = (text: string) => runSend(text, async () => {
-    try { await send.mutateAsync(text); refreshLists(); await q.refetch(); return true; } catch (e) { toast.error(errText(e)); return false; }
+    try {
+      await send.mutateAsync(text);
+      if (joined) { trackEvent('group_first_message', { groupId: id }); setParams({}, { replace: true }); }
+      refreshLists(); await q.refetch(); return true;
+    } catch (e) { toast.error(errText(e)); return false; }
   });
   const leave = async () => {
     if (!window.confirm("Leave this group? You can't be added back.")) return;
@@ -141,11 +211,11 @@ function GroupThreadView({ id }: { id: string }) {
 
   if (q.isLoading) return <div className={threadShell}><div className="h-[60px] border-b border-line bg-surface" /><div className="flex-1 space-y-3 bg-canvas p-4"><Skeleton className="h-9 w-1/2 rounded-2xl" /><Skeleton className="h-14 w-2/3 rounded-2xl" /><Skeleton className="ml-auto h-9 w-1/2 rounded-2xl" /></div></div>;
   // a 404 after the thread loaded means I was removed or the group was deleted
-  if (!page || status(q.error) === 404) {
-    return q.isError && status(q.error) !== 404
-      ? <EmptyState title="Could not load this group" body="Check your connection and try again." action={<Button onClick={() => void q.refetch()}>Try again</Button>} />
-      : <EmptyState title="This group isn't available" body="You may no longer be a member." action={<Link to="/inbox" className="font-semibold text-brand hover:underline">Back to inbox</Link>} />;
-  }
+  // 404: not a member (never was, left, or removed) — the preview decides what to show
+  if (status(q.error) === 404) return <GroupPreviewView id={id} onMember={() => void q.refetch()} />;
+  if (!page) return q.isError
+    ? <EmptyState title="Could not load this group" body="Check your connection and try again." action={<Button onClick={() => void q.refetch()}>Try again</Button>} />
+    : notAvailable;
 
   const items = [
     { label: 'Group info', onSelect: () => setInfo(true) },
@@ -169,6 +239,11 @@ function GroupThreadView({ id }: { id: string }) {
         <MessageList messages={shown} group />
       </ThreadBody>
 
+      {joined && !pending.length && !all.some((m) => m.mine) && (
+        <div className="border-t border-line bg-surface px-3 pt-2">
+          <button type="button" onClick={() => void onSend(HELLO)} className="rounded-full border border-line bg-canvas px-3 py-1.5 text-[14px] font-medium text-ink hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand">{HELLO}</button>
+        </div>
+      )}
       <Composer onSend={onSend} reason={null} desktop={desktop} />
       {info && <GroupInfoSheet id={id} thread={page} onClose={() => setInfo(false)} onChanged={refresh} onLeave={() => void leave()} onReport={(member) => { setInfo(false); setReporting({ member }); }} />}
       {reporting && <ReportSheet open onClose={() => setReporting(null)} itemType="group" itemId={id} title={reporting.member ? `Report ${reporting.member.displayName}` : 'Report group'}
