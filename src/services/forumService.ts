@@ -131,6 +131,7 @@ export const ForumService = {
         authorId: c.author_id,
         authorName: c.author_name,
         authorUsername: c.author_username ?? null,
+        authorPhoto: c.author_photo ?? null,
         content: c.content,
         createdAt: c.created_at,
         upvotes: Array.isArray(c.upvotes) ? c.upvotes : [],

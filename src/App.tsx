@@ -183,7 +183,11 @@ function AppContent() {
   // ── News + Settings ────────────────────────────────────────────
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
   const [isNewsLoading, setIsNewsLoading] = useState(false);
-  const [siteSettings, setSiteSettings] = useState<Record<string, string>>({});
+  // Seeded from cache so the announcement banner is in the first paint (no layout shift).
+  // shortcut: first-ever visit still shifts once; reserve banner height server-side to fix.
+  const [siteSettings, setSiteSettings] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem('mcg-site-settings') || '{}'); } catch { return {}; }
+  });
   const [announcementDismissed, setAnnouncementDismissed] = useState(() =>
     sessionStorage.getItem('announcementDismissed') === 'true',
   );
@@ -232,6 +236,7 @@ function AppContent() {
         if (res.ok) {
           const data = await res.json();
           setSiteSettings(data || {});
+          try { localStorage.setItem('mcg-site-settings', JSON.stringify(data || {})); } catch { /* storage full/blocked */ }
         }
       } catch (err) { console.error('[App] Failed to fetch settings:', err); }
     };

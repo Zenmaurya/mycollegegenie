@@ -148,6 +148,7 @@ export interface Comment {
   authorId: string;
   authorName: string;
   authorUsername?: string | null;
+  authorPhoto?: string | null;
   content: string;
   createdAt: string;
   upvotes: string[];
@@ -163,6 +164,7 @@ export interface ForumPost {
   authorId: string;
   authorName: string;
   authorUsername?: string | null;
+  authorPhoto?: string | null;
   course: string;
   topic: string;
   createdAt: string;
