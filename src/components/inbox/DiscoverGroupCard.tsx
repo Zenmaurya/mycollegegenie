@@ -72,7 +72,8 @@ export function DiscoverGroupCard({ g, compact, source }: { g: DiscoverGroup; co
 /** "Groups for you" strip for the top of Chats. Renders nothing when empty or on error. */
 export function DiscoverStrip() {
   const q = useDiscoverGroups('strip');
-  if (q.isError || (q.data && !q.data.length)) return null;
+  // nothing until there's something to show: a skeleton that then collapses would jerk the chat list up
+  if (!q.data?.length) return null;
   return (
     <section aria-label="Groups for you" className="pt-3">
       <div className="flex items-center px-4 pb-2">
@@ -80,9 +81,7 @@ export function DiscoverStrip() {
         <Link to="/inbox/discover" className="text-[13px] font-semibold text-brand hover:underline">See all</Link>
       </div>
       <ul className="flex h-[184px] gap-2 overflow-x-auto px-4 pb-2">
-        {q.data
-          ? q.data.slice(0, 10).map((g) => <Fragment key={g.id}><DiscoverGroupCard g={g} compact source="strip" /></Fragment>)
-          : [0, 1, 2].map((i) => <li key={i} className="h-full w-44 shrink-0 animate-pulse rounded-xl bg-canvas" aria-hidden />)}
+        {q.data.slice(0, 10).map((g) => <Fragment key={g.id}><DiscoverGroupCard g={g} compact source="strip" /></Fragment>)}
       </ul>
     </section>
   );

@@ -47,7 +47,9 @@ function GroupPreviewView({ id, onMember }: { id: string; onMember: () => void }
   });
 
   if (q.isLoading) return <div className={threadShell}><div className="h-[60px] border-b border-line bg-surface" /><div className="flex-1 bg-canvas" /></div>;
-  if (!p) return status(q.error) === 404 || status(q.error) === 409 ? notAvailable
+  // 409: I'm a member after all; the thread is reloading, so keep the loading shell instead of flashing "not available"
+  if (status(q.error) === 409) return <div className={threadShell}><div className="h-[60px] border-b border-line bg-surface" /><div className="flex-1 bg-canvas" /></div>;
+  if (!p) return status(q.error) === 404 ? notAvailable
     : <EmptyState title="Could not load this group" body="Check your connection and try again." action={<Button onClick={() => void q.refetch()}>Try again</Button>} />;
   const g = p.group;
   const badge = policyBadge(g);
@@ -237,7 +239,7 @@ function GroupThreadView({ id }: { id: string }) {
         <MessageList messages={shown} group />
       </ThreadBody>
 
-      {joined && !all.some((m) => m.mine) && (
+      {joined && !pending.length && !all.some((m) => m.mine) && (
         <div className="border-t border-line bg-surface px-3 pt-2">
           <button type="button" onClick={() => void onSend(HELLO)} className="rounded-full border border-line bg-canvas px-3 py-1.5 text-[14px] font-medium text-ink hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand">{HELLO}</button>
         </div>
