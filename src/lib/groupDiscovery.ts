@@ -21,7 +21,7 @@ export function policyBadge(g: Pick<GroupInfo, 'joinPolicy' | 'collegeName' | 'c
   return null;
 }
 
-export function activityLine(g: { active7d: number; memberCount: number }): string {
+export function activityLine(g: { active7d?: number; memberCount: number }): string {
   const members = `${g.memberCount} ${g.memberCount === 1 ? 'member' : 'members'}`;
-  return g.active7d > 0 ? `${g.active7d} active this week · ${members}` : members;
+  return g.active7d ? `${g.active7d} active this week · ${members}` : members;
 }
