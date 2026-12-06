@@ -59,6 +59,12 @@ export function BlogPage() {
     return base;
   }, [posts]);
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { 'All Articles': posts.length };
+    posts.forEach((p) => { counts[p.category] = (counts[p.category] || 0) + 1; });
+    return counts;
+  }, [posts]);
+
   // Filters for the blog index view
   const [selectedCategory, setSelectedCategory] = useState<string>('All Articles');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -814,6 +820,7 @@ export function BlogPage() {
                     onClick={() => {
                       setSelectedCategory(cat);
                     }}
+                    aria-pressed={isActive}
                     className={`text-xs font-bold px-4 py-2 rounded-full whitespace-nowrap shrink-0 transition-all duration-200 ${
                       isActive
                         ? 'bg-gray-900 text-white shadow-sm'
@@ -821,6 +828,9 @@ export function BlogPage() {
                     }`}
                   >
                     {cat}
+                    <span className={`ml-1.5 text-[10px] font-semibold ${isActive ? 'text-white/60' : 'text-gray-400'}`}>
+                      {categoryCounts[cat] ?? 0}
+                    </span>
                   </button>
                 );
               })}
@@ -833,13 +843,15 @@ export function BlogPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search articles"
                 placeholder="Search guides, topics, skills..."
                 className="w-full pl-9 pr-8 py-2.5 sm:py-2 text-base sm:text-sm bg-white border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all shadow-sm placeholder:text-gray-400"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs font-bold"
+                  aria-label="Clear search"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 text-gray-400 hover:text-gray-600 text-xs font-bold"
                 >
                   ✕
                 </button>
@@ -891,7 +903,7 @@ export function BlogPage() {
             {filteredPosts.map((post) => (
               <article
                 key={post.id}
-                className="group bg-white rounded-3xl border border-gray-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] hover:shadow-xl hover:border-purple-200 transition-all duration-300 flex flex-col overflow-hidden hover:-translate-y-1"
+                className="group relative bg-white rounded-3xl border border-gray-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.02)] hover:shadow-xl hover:border-purple-200 focus-within:ring-2 focus-within:ring-purple-500/40 transition-all duration-300 flex flex-col overflow-hidden hover:-translate-y-1"
               >
                 {/* Card Visual Header */}
                 <Link to={`/blog/${post.slug}`} className="block relative aspect-[16/10] overflow-hidden bg-gray-100">
@@ -926,7 +938,8 @@ export function BlogPage() {
                     </div>
 
                     <h3 className="font-extrabold text-gray-900 text-lg group-hover:text-purple-600 transition-colors tracking-tight leading-snug mb-3">
-                      <Link to={`/blog/${post.slug}`} className="focus:outline-none">
+                      {/* stretched link: whole card is clickable */}
+                      <Link to={`/blog/${post.slug}`} className="focus:outline-none after:absolute after:inset-0 after:content-['']">
                         {post.title}
                       </Link>
                     </h3>
@@ -949,12 +962,9 @@ export function BlogPage() {
                       </span>
                     </div>
 
-                    <Link
-                      to={`/blog/${post.slug}`}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-purple-600 hover:text-purple-700 group-hover:translate-x-0.5 transition-transform"
-                    >
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-purple-600 group-hover:translate-x-0.5 transition-transform">
                       Read Guide <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    </span>
                   </div>
                 </div>
               </article>

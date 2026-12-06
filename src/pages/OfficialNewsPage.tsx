@@ -108,6 +108,20 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
   const [search, setSearch] = useState('');
   const [collegeFilter, setCollegeFilter] = useState('all');
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState('all');
+
+  // Modal UX: Escape closes it, and the page behind stops scrolling while it is open
+  useEffect(() => {
+    if (!selectedNews) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') handleCloseNews(); };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [selectedNews]);
 
   // ── Submit News Modal State ───────────────────────────────────────────────
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
@@ -149,14 +163,21 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
   // Unique colleges for filter
   const colleges = Array.from(new Set(news.map(n => n.college).filter(Boolean))) as string[];
 
+  const categories = Array.from(new Set(news.map(n => n.category).filter(Boolean))) as string[];
+  const activeFilterCount = (collegeFilter !== 'all' ? 1 : 0) + (categoryFilter !== 'all' ? 1 : 0) + (search ? 1 : 0);
+  const clearAllFilters = () => { setSearch(''); setCollegeFilter('all'); setCategoryFilter('all'); };
+  const isNew = (item: NewsItem) => Date.now() - new Date(item.createdAt || 0).getTime() < 3 * 86400000;
+
+  // Newest first, so the freshest notices are always on top
   const filtered = news.filter(n => {
     const matchesSearch = !search ||
       n.title.toLowerCase().includes(search.toLowerCase()) ||
       n.summary.toLowerCase().includes(search.toLowerCase()) ||
       n.college?.toLowerCase().includes(search.toLowerCase());
     const matchesCollege = collegeFilter === 'all' || n.college === collegeFilter;
-    return matchesSearch && matchesCollege;
-  });
+    const matchesCategory = categoryFilter === 'all' || n.category === categoryFilter;
+    return matchesSearch && matchesCollege && matchesCategory;
+  }).sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
   // ── Handle News Submission ────────────────────────────────────────────────
   const handleSubmitNews = async (e: React.FormEvent) => {
@@ -258,8 +279,16 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
                 placeholder="Search news, college, keywords..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-10 pr-4 py-3 text-base sm:text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all placeholder:text-gray-300"
+                aria-label="Search news"
+                className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-10 pr-10 py-3 text-base sm:text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all placeholder:text-gray-300"
               />
+              {search && (
+                <button
+                  onClick={() => setSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-700"
+                ><X className="w-4 h-4" /></button>
+              )}
             </div>
             {/* Filter toggle */}
             <button
@@ -268,9 +297,24 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
             >
               <Filter className="w-4 h-4" />
               Filter by College
+              {collegeFilter !== 'all' && <span className="w-2 h-2 rounded-full bg-purple-600" aria-label="College filter active" />}
               <ChevronDown className={`w-4 h-4 transition-transform ${isFiltersOpen ? 'rotate-180' : ''}`} />
             </button>
           </div>
+
+          {/* Category chips — always visible, one tap to narrow down */}
+          {categories.length > 1 && (
+            <div className="flex gap-2 mt-3 overflow-x-auto pb-1 -mx-1 px-1" role="group" aria-label="Filter by category">
+              {['all', ...categories].map(c => (
+                <button
+                  key={c}
+                  onClick={() => setCategoryFilter(c)}
+                  aria-pressed={categoryFilter === c}
+                  className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition-all ${categoryFilter === c ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-purple-50 hover:text-purple-600'}`}
+                >{c === 'all' ? 'All' : c}</button>
+              ))}
+            </div>
+          )}
 
           <AnimatePresence>
             {isFiltersOpen && (
@@ -306,8 +350,11 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-32">
         {!localLoading && (
           <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-5">
-            {filtered.length} {filtered.length === 1 ? 'Article' : 'Articles'} found
+            {filtered.length} {filtered.length === 1 ? 'Article' : 'Articles'} · last 2 months
             {collegeFilter !== 'all' && <span className="text-purple-500 ml-2">· {collegeFilter}</span>}
+            {activeFilterCount > 0 && (
+              <button onClick={clearAllFilters} className="ml-3 text-purple-600 hover:text-purple-800 underline underline-offset-2">Reset filters</button>
+            )}
           </p>
         )}
 
@@ -342,7 +389,10 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
                 transition={{ delay: Math.min(idx * 0.05, 0.3) }}
                 key={(item.id || item.title) + idx}
                 onClick={() => handleOpenNews(item)}
-                className="group bg-white border border-gray-100 rounded-2xl sm:rounded-3xl overflow-hidden hover:shadow-xl hover:shadow-purple-500/8 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer flex"
+                role="button"
+                tabIndex={0}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleOpenNews(item); } }}
+                className="group bg-white border border-gray-100 rounded-2xl sm:rounded-3xl overflow-hidden hover:shadow-xl hover:shadow-purple-500/8 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-purple-500 focus:outline-none transition-all duration-300 cursor-pointer flex"
               >
                 {/* Thumbnail */}
                 <div className="relative w-28 sm:w-44 shrink-0 bg-gradient-to-br from-purple-50 to-indigo-100 overflow-hidden">
@@ -366,6 +416,12 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
                     <span className="text-[10px] font-semibold text-gray-400 flex items-center gap-1 shrink-0">
                       <Clock className="w-3 h-3" />{item.date}
                     </span>
+                    {item.category && item.category !== 'News' && (
+                      <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">{item.category}</span>
+                    )}
+                    {isNew(item) && (
+                      <span className="text-[10px] font-black text-white bg-rose-500 px-2 py-0.5 rounded-md uppercase tracking-wider">New</span>
+                    )}
                   </div>
 
                   {/* Title */}
@@ -411,9 +467,9 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
             </div>
             <h3 className="text-2xl font-black text-gray-900 mb-2 uppercase tracking-tighter">No News Found</h3>
             <p className="text-gray-400 font-bold uppercase tracking-widest text-xs mb-6">Check back later for official updates.</p>
-            {(search || collegeFilter !== 'all') && (
+            {activeFilterCount > 0 && (
               <button
-                onClick={() => { setSearch(''); setCollegeFilter('all'); }}
+                onClick={clearAllFilters}
                 className="bg-purple-600 text-white px-6 py-3 rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg hover:bg-purple-700 transition-all"
               >Clear Filters</button>
             )}
@@ -426,6 +482,9 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
         {selectedNews && (
           <motion.div
             key="news-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedNews.title}
             className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4"
           >
             <motion.div
@@ -516,16 +575,17 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
 
                 {/* Actions */}
                 <div className="flex gap-3 pt-1">
-                  <a
-                    href={selectedNews.url || '#'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={e => { if (!selectedNews.url) e.preventDefault(); }}
-                    className="flex-[2] bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2.5 shadow-xl shadow-purple-600/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                    Read Full Notice
-                  </a>
+                  {selectedNews.url && (
+                    <a
+                      href={selectedNews.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-[2] bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2.5 shadow-xl shadow-purple-600/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      Read Full Notice
+                    </a>
+                  )}
                   <button
                     onClick={() => {
                       const shareUrl = `${window.location.origin}/news?news=${encodeURIComponent(selectedNews.title)}`;
