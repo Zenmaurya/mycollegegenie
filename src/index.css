@@ -599,14 +599,6 @@ html.dark img:not([src$=".svg"]) { filter: brightness(0.92); }
 .blog-content img { max-width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--color-line); }
 .blog-content hr { border: 0; border-top: 1px solid var(--color-line); margin: 2em 0; }
 .blog-content > :first-child { margin-top: 0; }
-/* Published article view: large, airy reading type (Reddit policy-page style); editor and legal pages keep the base size */
-.blog-article { font-size: 19px; line-height: 1.8; }
-.blog-article > p:first-child { font-size: 21px; font-weight: 700; line-height: 1.6; }
-.blog-article > p:first-child em { font-style: normal; }
-.blog-article h2 { font-size: 30px; font-weight: 800; line-height: 1.25; letter-spacing: -0.01em; margin-top: 2em; }
-.blog-article h3 { font-size: 22px; font-weight: 700; margin-top: 1.6em; }
-.blog-article li + li { margin-top: 0.6em; }
-@media (max-width: 640px) { .blog-article { font-size: 17px; } .blog-article > p:first-child { font-size: 18px; } .blog-article h2 { font-size: 24px; } .blog-article h3 { font-size: 19px; } }
 /* Tiptap: placeholder on the empty first line, visible selection on images */
 .blog-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-ink-muted); float: left; height: 0; pointer-events: none; }
 .blog-content img.ProseMirror-selectednode { outline: 3px solid var(--color-brand); }
