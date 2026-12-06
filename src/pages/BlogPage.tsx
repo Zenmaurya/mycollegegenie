@@ -408,9 +408,10 @@ function BlogArticle({ slug }: { slug: string }) {
         })}</script>
       </Helmet>
 
-      <div className="lg:grid lg:grid-cols-[minmax(220px,300px)_minmax(0,760px)] lg:gap-16">
+      {/* xl, not lg: with the app's own left nav, a 1024px window leaves too little room for two columns */}
+      <div className="mx-auto max-w-[760px] xl:grid xl:max-w-none xl:grid-cols-[minmax(220px,280px)_minmax(0,760px)] xl:gap-14">
         {/* Left: section nav, sticky (Reddit policy-page layout) */}
-        <aside className="hidden lg:block">
+        <aside className="hidden xl:block">
           <div className="sticky top-20 space-y-8 pt-2">
             {content.toc.length > 1 && (
               <>
@@ -460,7 +461,7 @@ function BlogArticle({ slug }: { slug: string }) {
 
             {content.toc.length > 1 && (
               <select aria-label="Jump to section" value={active} onChange={(e) => jumpTo(e.target.value)}
-                className="mb-8 h-12 w-full cursor-pointer rounded-full border border-ink/80 bg-surface px-5 text-[15px] font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden">
+                className="mb-8 h-12 w-full cursor-pointer rounded-full border border-ink/80 bg-surface px-5 text-[15px] font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand xl:hidden">
                 <option value="" disabled>In this post</option>
                 {content.toc.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
               </select>
