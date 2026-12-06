@@ -135,5 +135,10 @@
     <priority>0.3</priority>
   </url>
 
+  <url><loc>https://mycollegegenie.in/about</loc><lastmod>2026-12-06</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://mycollegegenie.in/community-guidelines</loc><lastmod>2026-12-06</lastmod><changefreq>yearly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://mycollegegenie.in/disclaimer</loc><lastmod>2026-12-06</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://mycollegegenie.in/cookie-policy</loc><lastmod>2026-12-06</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
+
 </urlset>
 

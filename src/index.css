@@ -577,3 +577,28 @@ html.dark .border-white { border-color: var(--color-surface); }
 /* On surfaces that turned light (bg-ink, bg-gray-900/800), keep "text-white" readable */
 html.dark :is(.bg-ink, .bg-gray-900, .bg-gray-800, .bg-slate-900) { --color-white: #0E0F10; }
 html.dark img:not([src$=".svg"]) { filter: brightness(0.92); }
+
+/* ── Long-form reading (blog posts, legal pages, blog editor) ── uses theme tokens so dark mode follows */
+.blog-content { color: var(--color-ink); font-size: 17px; line-height: 1.75; overflow-wrap: anywhere; }
+.blog-content > * + * { margin-top: 1em; }
+.blog-content h2 { font-size: 22px; font-weight: 700; line-height: 1.3; margin-top: 1.8em; scroll-margin-top: 5rem; }
+.blog-content h3 { font-size: 18px; font-weight: 700; line-height: 1.35; margin-top: 1.5em; }
+.blog-content p { margin-top: 0.9em; }
+.blog-content ul, .blog-content ol { padding-left: 1.4em; margin-top: 0.9em; }
+.blog-content ul { list-style: disc; }
+.blog-content ol { list-style: decimal; }
+.blog-content li + li { margin-top: 0.35em; }
+.blog-content li::marker { color: var(--color-ink-muted); }
+.blog-content a { color: var(--color-brand); text-decoration: underline; text-underline-offset: 2px; }
+.blog-content a:hover { color: var(--color-brand-hover); }
+.blog-content strong { font-weight: 700; }
+.blog-content blockquote { border-left: 3px solid var(--color-brand); padding: 0.2em 0 0.2em 1em; color: var(--color-ink-muted); }
+.blog-content code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: color-mix(in srgb, var(--color-line) 60%, transparent); padding: 0.1em 0.35em; border-radius: 4px; }
+.blog-content pre { background: #1A1A1B; color: #F4F4F5; padding: 1em; border-radius: var(--radius-sm); overflow-x: auto; font-size: 14px; line-height: 1.6; }
+.blog-content pre code { background: none; padding: 0; color: inherit; }
+.blog-content img { max-width: 100%; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--color-line); }
+.blog-content hr { border: 0; border-top: 1px solid var(--color-line); margin: 2em 0; }
+.blog-content > :first-child { margin-top: 0; }
+/* Tiptap: placeholder on the empty first line, visible selection on images */
+.blog-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-ink-muted); float: left; height: 0; pointer-events: none; }
+.blog-content img.ProseMirror-selectednode { outline: 3px solid var(--color-brand); }

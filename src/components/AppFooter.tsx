@@ -160,6 +160,10 @@ export function AppFooter({ onOpenUpload }: AppFooterProps) {
               <li><Link to="/jobs" className="hover:text-purple-400 transition-colors flex items-center gap-2"><ChevronRight className="w-3 h-3 text-purple-500" /> Internships &amp; Jobs</Link></li>
               <li><Link to="/privacy" className="hover:text-purple-400 transition-colors flex items-center gap-2"><ChevronRight className="w-3 h-3 text-purple-500" /> Privacy Policy</Link></li>
               <li><Link to="/terms" className="hover:text-purple-400 transition-colors flex items-center gap-2"><ChevronRight className="w-3 h-3 text-purple-500" /> Terms of Service</Link></li>
+              <li><Link to="/about" className="hover:text-purple-400 transition-colors flex items-center gap-2"><ChevronRight className="w-3 h-3 text-purple-500" /> About Us</Link></li>
+              <li><Link to="/community-guidelines" className="hover:text-purple-400 transition-colors flex items-center gap-2"><ChevronRight className="w-3 h-3 text-purple-500" /> Community Guidelines</Link></li>
+              <li><Link to="/disclaimer" className="hover:text-purple-400 transition-colors flex items-center gap-2"><ChevronRight className="w-3 h-3 text-purple-500" /> Disclaimer</Link></li>
+              <li><Link to="/cookie-policy" className="hover:text-purple-400 transition-colors flex items-center gap-2"><ChevronRight className="w-3 h-3 text-purple-500" /> Cookie Policy</Link></li>
               {appUser?.role === 'admin' && (
                 <li className="pt-2">
                   <Link to="/admin" className="flex items-center gap-2 text-purple-400 hover:text-purple-300 transition-colors font-bold bg-purple-500/10 px-3 py-2 rounded-lg inline-flex border border-purple-500/20">

@@ -43,8 +43,7 @@ const SearchPage = lazy(() => import('./pages/SearchPage').then(m => ({ default:
 const PlaylistPage = lazy(() => import('./pages/PlaylistPage').then(m => ({ default: m.PlaylistPage })));
 const PostPage = lazy(() => import('./pages/PostPage').then(m => ({ default: m.PostPage })));
 const AdminPanel = lazy(() => import('./pages/AdminPanel').then(m => ({ default: m.AdminPanel })));
-const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then(m => ({ default: m.PrivacyPage })));
-const TermsPage = lazy(() => import('./pages/TermsPage').then(m => ({ default: m.TermsPage })));
+const LegalPage = lazy(() => import('./pages/LegalPage').then(m => ({ default: m.LegalPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then(m => ({ default: m.ContactPage })));
 const StaysBrowsePage = lazy(() => import('./pages/stays/StaysBrowsePage').then(m => ({ default: m.StaysBrowsePage })));
 const StayDetailPage = lazy(() => import('./pages/stays/StayDetailPage').then(m => ({ default: m.StayDetailPage })));
@@ -64,6 +63,7 @@ const JobsBrowsePage = lazy(() => import('./pages/jobs/JobsBrowsePage').then(m =
 const JobDetailPage = lazy(() => import('./pages/jobs/JobDetailPage').then(m => ({ default: m.JobDetailPage })));
 const JobNewPage = lazy(() => import('./pages/jobs/JobNewPage').then(m => ({ default: m.JobNewPage })));
 const BlogPage = lazy(() => import('./pages/BlogPage').then(m => ({ default: m.BlogPage })));
+const BlogEditorPage = lazy(() => import('./pages/BlogEditorPage').then(m => ({ default: m.BlogEditorPage })));
 const DevUiPage = import.meta.env.DEV ? lazy(() => import('./pages/DevUiPage').then(m => ({ default: m.DevUiPage }))) : null;
 const ExplorePage = lazy(() => import('./pages/ExplorePage').then(m => ({ default: m.ExplorePage })));
 const FindPeoplePage = lazy(() => import('./pages/people/FindPeoplePage').then(m => ({ default: m.FindPeoplePage })));
@@ -415,8 +415,12 @@ function AppContent() {
               <Route path="/u/:username" element={<UserProfilePage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/flipbook/:id" element={<FlipbookPage />} />
-              <Route path="/privacy" element={<PrivacyPage />} />
-              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/privacy" element={<LegalPage />} />
+              <Route path="/terms" element={<LegalPage />} />
+              <Route path="/about" element={<LegalPage />} />
+              <Route path="/disclaimer" element={<LegalPage />} />
+              <Route path="/community-guidelines" element={<LegalPage />} />
+              <Route path="/cookie-policy" element={<LegalPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/news" element={<OfficialNewsPage newsItems={newsItems} isLoading={isNewsLoading} user={user} />} />
               <Route path="/events" element={<EventsBrowsePage />} />
@@ -430,6 +434,8 @@ function AppContent() {
               <Route path="/jobs/new" element={<JobNewPage />} />
               <Route path="/jobs/:id" element={<JobDetailPage />} />
               <Route path="/blog" element={<BlogPage />} />
+              <Route path="/blog/write" element={<BlogEditorPage />} />
+              <Route path="/blog/edit/:id" element={<BlogEditorPage />} />
               <Route path="/blog/:slug" element={<BlogPage />} />
 
               <Route path="*" element={
