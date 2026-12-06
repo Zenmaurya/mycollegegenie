@@ -1,7 +1,12 @@
 /**
  * Pure helpers for /inbox (no network/env imports so they run in node:test).
  */
-export interface ChatMessage { id: string; mine: boolean; content: string; is_system: number | boolean; created_at: string; senderName?: string; pending?: boolean }
+export interface Reaction { emoji: string; count: number; mine: boolean; names?: string[] }
+export interface ReplyPreview { id: string; senderName: string | null; snippet: string; deleted: boolean; unavailable: boolean }
+export interface ChatMessage {
+  id: string; mine: boolean; content: string; is_system: number | boolean; created_at: string; senderName?: string; pending?: boolean;
+  replyTo?: ReplyPreview | null; editedAt?: string | null; deleted?: boolean; deletedByAdmin?: boolean; reactions?: Reaction[]; mentionsMe?: boolean;
+}
 export interface InboxNotification { id: string; type: string; itemType: string | null; itemId: string | null; text: string; read: boolean; createdAt: string; actorUsername?: string | null }
 
 export const MAX_MESSAGE = 2000;
@@ -81,18 +86,18 @@ export function mergeMessages(older: ChatMessage[], latest: ChatMessage[]): Chat
 /** One row of the Chats tab: a 1:1 conversation or a group. */
 export interface ChatRow {
   id: string; href: string; name: string; sub: string | null; photoUrl: string | null; group: boolean;
-  lastMessage: string | null; lastMessageAt: string | null; unread: boolean;
+  lastMessage: string | null; lastMessageAt: string | null; unread: boolean; mentionUnread?: boolean;
 }
 type DirectRow = { id: string; other: { displayName: string; photoUrl: string | null }; listing: { title: string | null } | null; lastMessage: string | null; lastMine?: boolean; lastMessageAt: string | null; unread: boolean };
-type GroupRow = { id: string; name: string; memberCount: number; lastMessage: string | null; lastMessageAt: string | null; unread: boolean };
+type GroupRow = { id: string; name: string; photoUrl?: string | null; memberCount: number; lastMessage: string | null; lastMessageAt: string | null; unread: boolean; mentionUnread?: boolean };
 
 /** 1:1 chats and groups in one list, newest activity first. */
 export function chatRows(chats: DirectRow[], groups: GroupRow[]): ChatRow[] {
   const rows: ChatRow[] = [
     ...chats.map((c) => ({ id: c.id, href: `/inbox/${c.id}`, name: c.other.displayName, sub: c.listing?.title ?? null, photoUrl: c.other.photoUrl, group: false,
       lastMessage: c.lastMessage && c.lastMine ? `You: ${c.lastMessage}` : c.lastMessage, lastMessageAt: c.lastMessageAt, unread: c.unread })),
-    ...groups.map((g) => ({ id: g.id, href: `/inbox/g/${g.id}`, name: g.name, sub: `Group · ${g.memberCount} member${g.memberCount === 1 ? '' : 's'}`, photoUrl: null, group: true,
-      lastMessage: g.lastMessage, lastMessageAt: g.lastMessageAt, unread: g.unread })),
+    ...groups.map((g) => ({ id: g.id, href: `/inbox/g/${g.id}`, name: g.name, sub: `Group · ${g.memberCount} member${g.memberCount === 1 ? '' : 's'}`, photoUrl: g.photoUrl ?? null, group: true,
+      lastMessage: g.lastMessage, lastMessageAt: g.lastMessageAt, unread: g.unread, mentionUnread: !!g.mentionUnread })),
   ];
   const time = (s: string | null) => (s ? new Date(s).getTime() : 0);
   return rows.sort((a, b) => time(b.lastMessageAt) - time(a.lastMessageAt));
@@ -123,7 +128,8 @@ export function isEmojiOnly(text: string): boolean {
 
 /** Splits text into plain parts and http(s) links, so links can be tapped. */
 export function linkParts(text: string): { text: string; href?: string }[] {
-  return text.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'])/g).filter(Boolean).map((p) => (/^https?:\/\//.test(p) ? { text: p, href: p } : { text: p }));
+  return text.split(/((?:https?:\/\/|\bwww\.)[^\s<>"]+[^\s<>".,;:!?)\]'])/g).filter(Boolean)
+    .map((p) => (/^https?:\/\//.test(p) ? { text: p, href: p } : /^www\./.test(p) ? { text: p, href: `https://${p}` } : { text: p }));
 }
 
 /** The message that gets the "Seen" label: my newest one, only if nothing came after it and they read since. */
