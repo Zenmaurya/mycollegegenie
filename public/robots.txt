@@ -21,3 +21,4 @@ User-agent: PerplexityBot
 Allow: /
 
 Sitemap: https://mycollegegenie.in/sitemap.xml
+Sitemap: https://api.mycollegegenie.in/api/seo/sitemap.xml

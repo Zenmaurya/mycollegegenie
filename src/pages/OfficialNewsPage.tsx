@@ -1,50 +1,42 @@
-import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { motion, AnimatePresence } from 'motion/react';
-import {
-  ArrowLeft, Newspaper, ExternalLink, Clock, AlertCircle, ArrowRight,
-  X, Send, Info, TrendingUp, GraduationCap, Plus, CheckCircle2,
-  User, Link as LinkIcon, Calendar, Search, Filter, ChevronDown,
-} from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { NewsItem } from '../types';
-import type { SupabaseAuthUser } from '../types';
 import { toast } from 'sonner';
-import { supabase } from '../supabase';
-import { getNews, submitNews } from '../services/newsService';
+import { CheckCircle2, ChevronRight, ExternalLink, Plus, Search, Share2, X } from 'lucide-react';
+import { NewsItem } from '../types';
+import { submitNews } from '../services/newsService';
 import { Skeleton } from '../components/ui/skeleton';
+import { Sheet } from '../components/ui/Sheet';
+import { Chip } from '../components/ui/Chip';
+import { EmptyState } from '../components/ui/EmptyState';
 
-// ── DU Colleges list for dropdown ──────────────────────────────────────────
+const SITE = 'https://mycollegegenie.in';
 const DU_COLLEGES = [
-  'Delhi University',
-  'St. Stephen\'s College',
-  'Hindu College',
-  'SRCC',
-  'Miranda House',
-  'Hansraj College',
-  'Lady Shri Ram College',
-  'Kirori Mal College',
-  'Ramjas College',
-  'Daulat Ram College',
-  'Jesus & Mary College',
-  'Indraprastha College for Women',
-  'Gargi College',
-  'Maitreyi College',
-  'Aryabhatta College',
-  'Deen Dayal Upadhyaya College',
-  'Motilal Nehru College',
-  'Shivaji College',
-  'Zakir Husain College',
-  'Shaheed Bhagat Singh College',
-  'PGDAV College',
-  'Atma Ram Sanatan Dharm College',
-  'Kamala Nehru College',
-  'Rajdhani College',
-  'Satyawati College',
-  'Deshbandhu College',
-  'Other College / University',
+  'Delhi University', "St. Stephen's College", 'Hindu College', 'SRCC', 'Miranda House', 'Hansraj College', 'Lady Shri Ram College',
+  'Kirori Mal College', 'Ramjas College', 'Daulat Ram College', 'Jesus & Mary College', 'Indraprastha College for Women', 'Gargi College',
+  'Maitreyi College', 'Aryabhatta College', 'Deen Dayal Upadhyaya College', 'Motilal Nehru College', 'Shivaji College', 'Zakir Husain College',
+  'Shaheed Bhagat Singh College', 'PGDAV College', 'Atma Ram Sanatan Dharm College', 'Kamala Nehru College', 'Rajdhani College',
+  'Satyawati College', 'Deshbandhu College', 'Other College / University',
 ];
+// The SOL scraper fills summary with the same boilerplate on every notice; hide it (same rule as the feed NewsCard)
+const BOILERPLATE = /^official notice from /i;
+const clean = (s: string) => (s || '').replace(/\s+/g, ' ').trim();
+const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return null; } };
+const DAY = 86400000;
+
+function bucket(iso: string) {
+  const t = new Date(iso).getTime();
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  if (isNaN(t)) return 'Earlier';
+  if (t >= start.getTime()) return 'Today';
+  if (t >= start.getTime() - DAY) return 'Yesterday';
+  if (t >= start.getTime() - 6 * DAY) return 'This week';
+  return 'Earlier';
+}
+const dayMonth = (iso: string) => {
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? null : { day: d.getDate(), month: d.toLocaleDateString('en-IN', { month: 'short' }) };
+};
 
 interface OfficialNewsPageProps {
   newsItems: NewsItem[];
@@ -52,18 +44,24 @@ interface OfficialNewsPageProps {
   user?: any;
 }
 
-export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: propItems, isLoading: propLoading, user: propUser }) => {
-  // Self-fetch news data
+const EMPTY_FORM = { title: '', college: '', customCollege: '', date: new Date().toISOString().split('T')[0], category: 'News' as 'News' | 'Notice' | 'Announcement', summary: '', url: '' };
+const fieldCls = 'w-full rounded-sm border border-line bg-surface px-3 py-2.5 text-[15px] text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none';
+const labelCls = 'mb-1 block text-[13px] font-semibold text-ink';
+const ghostBtn = 'min-h-11 rounded-full border border-line px-5 text-[14px] font-semibold text-ink hover:bg-line/50';
+
+export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: propItems, user: propUser }) => {
   const [localItems, setLocalItems] = useState<NewsItem[]>([]);
-  const [localLoading, setLocalLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const loadNews = () => {
+    setFailed(false);
     import('../lib/apiClient').then(({ fetchWithAuth }) => {
       fetchWithAuth('/api/news?limit=60')
         .then((data: any[]) => {
-          const mapped: NewsItem[] = (Array.isArray(data) ? data : []).map(item => ({
+          setLocalItems((Array.isArray(data) ? data : []).map((item) => ({
             id: item.id,
-            title: item.title,
+            title: clean(item.title),
             summary: item.summary || item.content || '',
             category: item.category || 'News',
             date: item.date || new Date(item.created_at).toLocaleDateString('en-IN'),
@@ -75,781 +73,298 @@ export const OfficialNewsPage: React.FC<OfficialNewsPageProps> = ({ newsItems: p
             description: item.description || item.summary || '',
             createdAt: item.created_at || new Date().toISOString(),
             submitted_by_name: item.submitted_by_name || null,
-            submitted_by_id:   item.submitted_by_id   || null,
-          }));
-          setLocalItems(mapped);
+            submitted_by_id: item.submitted_by_id || null,
+          })));
         })
-        .catch(err => {
-          console.error('[OfficialNewsPage] fetch error:', err);
-          setLocalItems([]);
-        })
-        .finally(() => setLocalLoading(false));
+        .catch((err) => { console.error('[OfficialNewsPage] fetch error:', err); setFailed(true); })
+        .finally(() => setLoading(false));
     });
   };
-
   useEffect(() => { loadNews(); }, []);
 
   const sourceItems = localItems.length > 0 ? localItems : propItems;
-
-  // Show news from last 2 months only — keeps page fast and relevant
-  const news = React.useMemo(() => {
-    const twoMonthsAgo = new Date();
-    twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
-    return sourceItems.filter(item => {
-      if (item.category === 'Event') return false;
-      const itemDate = new Date(item.createdAt || Date.now());
-      if (!isNaN(itemDate.getTime())) return itemDate >= twoMonthsAgo;
-      return true; // keep items with no date
-    });
+  // Last 2 months only, newest first; events live on /events
+  const news = useMemo(() => {
+    const cutoff = new Date(); cutoff.setMonth(cutoff.getMonth() - 2);
+    return sourceItems
+      .filter((i) => i.category !== 'Event' && !(new Date(i.createdAt || Date.now()) < cutoff))
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
   }, [sourceItems]);
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [search, setSearch] = useState('');
-  const [collegeFilter, setCollegeFilter] = useState('all');
-  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [college, setCollege] = useState('all');
+  const [category, setCategory] = useState('all');
+  const colleges = useMemo(() => Array.from(new Set(news.map((n) => n.college).filter(Boolean))) as string[], [news]);
+  const categories = useMemo(() => Array.from(new Set(news.map((n) => n.category).filter(Boolean))) as string[], [news]);
 
-  // Modal UX: Escape closes it, and the page behind stops scrolling while it is open
-  useEffect(() => {
-    if (!selectedNews) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') handleCloseNews(); };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [selectedNews]);
+  const filtered = useMemo(() => news.filter((n) => {
+    const q = search.toLowerCase();
+    return (!q || n.title.toLowerCase().includes(q) || n.summary.toLowerCase().includes(q) || !!n.college?.toLowerCase().includes(q))
+      && (college === 'all' || n.college === college) && (category === 'all' || n.category === category);
+  }), [news, search, college, category]);
+  const groups = useMemo(() => {
+    const out: { label: string; items: NewsItem[] }[] = [];
+    filtered.forEach((n) => {
+      const label = bucket(n.createdAt || '');
+      let g = out.find((x) => x.label === label);
+      if (!g) { g = { label, items: [] }; out.push(g); }
+      g.items.push(n);
+    });
+    return out;
+  }, [filtered]);
+  const hasFilters = !!search || college !== 'all' || category !== 'all';
+  const clearFilters = () => { setSearch(''); setCollege('all'); setCategory('all'); };
 
-  // ── Submit News Modal State ───────────────────────────────────────────────
-  const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
+  // ?news=<title> opens the detail sheet (used by the home page and shared links)
+  const selected = useMemo(() => { const t = searchParams.get('news'); return t ? news.find((n) => n.title === clean(t)) || null : null; }, [searchParams, news]);
+  const openNews = (item: NewsItem) => setSearchParams({ news: item.title });
+  const closeNews = () => setSearchParams({});
+  const share = async (item: NewsItem) => {
+    const url = `${SITE}/news?news=${encodeURIComponent(item.title)}`;
+    if (navigator.share) { try { await navigator.share({ title: item.title, url }); } catch { /* cancelled */ } return; }
+    try { await navigator.clipboard.writeText(url); toast.success('Link copied!'); } catch { /* clipboard blocked */ }
+  };
+
+  // ── Post an update ──
+  const [submitOpen, setSubmitOpen] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'submitting' | 'success'>('idle');
-  const currentUser = propUser ?? null;
-  const [submitForm, setSubmitForm] = useState({
-    title: '',
-    college: '',
-    customCollege: '',
-    date: new Date().toISOString().split('T')[0],
-    category: 'News' as 'News' | 'Notice' | 'Announcement',
-    summary: '',
-    url: '',
-  });
-
-  // Auth state
-
-  // URL param → open news detail
-  useEffect(() => {
-    const newsTitle = searchParams.get('news');
-    if (newsTitle && !selectedNews && news.length > 0) {
-      const item = news.find(n => n.title === newsTitle);
-      if (item) setSelectedNews(item);
-    } else if (!newsTitle && selectedNews) {
-      setSelectedNews(null);
-    }
-  }, [searchParams, news, selectedNews]);
-
-  const handleOpenNews = (item: NewsItem) => {
-    setSelectedNews(item);
-    setSearchParams({ news: item.title });
-  };
-
-  const handleCloseNews = () => {
-    setSelectedNews(null);
-    setSearchParams({});
-  };
-
-  // Unique colleges for filter
-  const colleges = Array.from(new Set(news.map(n => n.college).filter(Boolean))) as string[];
-
-  const categories = Array.from(new Set(news.map(n => n.category).filter(Boolean))) as string[];
-  const activeFilterCount = (collegeFilter !== 'all' ? 1 : 0) + (categoryFilter !== 'all' ? 1 : 0) + (search ? 1 : 0);
-  const clearAllFilters = () => { setSearch(''); setCollegeFilter('all'); setCategoryFilter('all'); };
-  const isNew = (item: NewsItem) => Date.now() - new Date(item.createdAt || 0).getTime() < 3 * 86400000;
-
-  // Newest first, so the freshest notices are always on top
-  const filtered = news.filter(n => {
-    const matchesSearch = !search ||
-      n.title.toLowerCase().includes(search.toLowerCase()) ||
-      n.summary.toLowerCase().includes(search.toLowerCase()) ||
-      n.college?.toLowerCase().includes(search.toLowerCase());
-    const matchesCollege = collegeFilter === 'all' || n.college === collegeFilter;
-    const matchesCategory = categoryFilter === 'all' || n.category === categoryFilter;
-    return matchesSearch && matchesCollege && matchesCategory;
-  }).sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-
-  // ── Handle News Submission ────────────────────────────────────────────────
-  const handleSubmitNews = async (e: React.FormEvent) => {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const user = propUser;
-    if (!user) { toast.error('Please sign in to submit news.'); return; }
-    if (!submitForm.title.trim() || !submitForm.summary.trim()) {
-      toast.error('Title and summary are required.'); return;
-    }
-
+    if (!propUser) { toast.error('Please log in to post an update.'); return; }
+    if (!form.title.trim() || !form.summary.trim()) { toast.error('Title and details are required.'); return; }
     setSubmitStatus('submitting');
     try {
-      const finalCollege = submitForm.college === 'Other College / University'
-        ? submitForm.customCollege
-        : submitForm.college;
-
       await submitNews({
-        title: submitForm.title.trim(),
-        college: finalCollege || '',
-        date: submitForm.date,
-        summary: submitForm.summary.trim(),
-        url: submitForm.url.trim(),
-        category: submitForm.category,
+        title: form.title.trim(),
+        college: (form.college === 'Other College / University' ? form.customCollege : form.college) || '',
+        date: form.date, summary: form.summary.trim(), url: form.url.trim(), category: form.category,
       });
-
       setSubmitStatus('success');
-      toast.success('News submitted! Our team will review it shortly.');
-      setTimeout(() => {
-        setIsSubmitModalOpen(false);
-        setSubmitStatus('idle');
-        setSubmitForm({ title: '', college: '', customCollege: '', date: new Date().toISOString().split('T')[0], category: 'News', summary: '', url: '' });
-        loadNews(); // Refresh
-      }, 2200);
+      setForm(EMPTY_FORM);
     } catch (error) {
       console.error('[OfficialNewsPage] submitNews error:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to submit news. Please try again.');
+      toast.error(error instanceof Error ? error.message : 'Failed to submit. Please try again.');
       setSubmitStatus('idle');
     }
   };
+  const closeSubmit = () => { setSubmitOpen(false); setSubmitStatus('idle'); };
+
+  const title = selected ? `${selected.title} | College News | MyCollegeGenie` : 'DU & College News, Notices and Exam Updates | MyCollegeGenie';
+  const description = selected
+    ? `${selected.college || 'College'} notice dated ${selected.date}. Open the official notice and share it with classmates.`
+    : 'Latest official notices from Delhi University, DU SOL and other colleges: exam forms, date sheets, results and admissions, in one place.';
 
   return (
-    <div className="min-h-screen bg-transparent">
-            <Helmet>
-        <title>{selectedNews ? `${selectedNews.title} | MyCollegeGenie` : 'Latest College News, Notices & Updates | MyCollegeGenie'}</title>
-        <meta name="description" content={selectedNews ? selectedNews.summary : 'Stay updated with the latest official college notices, exam date sheets, university news, and campus announcements in one place.'} />
-        <meta name="keywords" content="college official notices, university exam updates, latest campus news, date sheet release, university announcements" />
-        <meta property="og:type" content="article" />
-        <meta property="og:title" content={selectedNews ? selectedNews.title : 'Latest College News, Notices & Updates | MyCollegeGenie'} />
-        <meta property="og:description" content={selectedNews ? selectedNews.summary : 'Stay updated with the latest official college notices, exam date sheets, university news, and campus announcements in one place.'} />
-        <meta property="og:image" content={selectedNews ? `https://picsum.photos/seed/${selectedNews.title}/1200/630` : 'https://mycollegegenie.in/og-image.png'} />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={selectedNews ? selectedNews.title : 'Latest College News, Notices & Updates | MyCollegeGenie'} />
-        <meta name="twitter:description" content={selectedNews ? selectedNews.summary : 'Stay updated with the latest official college notices, exam date sheets, university news, and campus announcements in one place.'} />
-        <meta name="twitter:image" content={selectedNews ? `https://picsum.photos/seed/${selectedNews.title}/1200/630` : 'https://mycollegegenie.in/og-image.png'} />
+    <div className="mx-auto w-full max-w-5xl px-3 pb-24 pt-4 sm:px-4">
+      <Helmet>
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <link rel="canonical" href={`${SITE}/news`} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={`${SITE}/news`} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <script type="application/ld+json">{JSON.stringify({
+          '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'College News and Notices', url: `${SITE}/news`, description,
+          mainEntity: { '@type': 'ItemList', itemListElement: news.slice(0, 30).map((n, i) => ({ '@type': 'ListItem', position: i + 1, name: n.title, url: n.url || `${SITE}/news?news=${encodeURIComponent(n.title)}` })) },
+        })}</script>
       </Helmet>
 
-      {/* ── Header ── */}
-      <div className="bg-purple-900/80 backdrop-blur-md py-4 sm:py-8 lg:py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10 pointer-events-none">
-          <div className="absolute inset-0 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:24px_24px]" />
-        </div>
-        <div className="max-w-6xl mx-auto relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-              <Newspaper className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+      <div className="lg:grid lg:grid-cols-[1fr_280px] lg:gap-6">
+        <main className="min-w-0">
+          <header className="mb-3 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <nav aria-label="Breadcrumb" className="mb-1 flex items-center gap-1 text-[12px] text-ink-muted">
+                <Link to="/" className="hover:underline">Home</Link><ChevronRight className="h-3 w-3" aria-hidden /><span>News</span>
+              </nav>
+              <h1 className="text-[22px] font-bold text-ink sm:text-[26px]">College news &amp; notices</h1>
+              <p className="text-[14px] text-ink-muted">Official notices from college websites, newest first.</p>
             </div>
-            <div>
-              <h1 className="text-xl sm:text-3xl font-black text-white tracking-tighter">College News</h1>
-              <p className="text-purple-200 font-bold uppercase tracking-[0.2em] text-[10px] sm:text-xs">DU & All Colleges — Stay Informed</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Link to="/" className="inline-flex items-center gap-2 text-purple-200 hover:text-white font-black uppercase tracking-widest text-[10px] transition-all group bg-white/5 px-3 py-1.5 sm:px-4 sm:py-2.5 rounded-full border border-white/10 w-fit">
-              <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-              Back
-            </Link>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setIsSubmitModalOpen(true)}
-              className="bg-white text-purple-700 px-3 py-1.5 sm:px-5 sm:py-2.5 rounded-full font-black uppercase tracking-widest text-[10px] shadow-lg flex items-center gap-2 hover:bg-purple-50 transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Post News
-            </motion.button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Filters & Search ── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 mb-4">
-        <div className="bg-white rounded-3xl p-4 sm:p-5 shadow-xl shadow-purple-900/5 border border-gray-100">
-          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-            {/* Search */}
-            <div className="relative flex-1 max-w-lg w-full">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-300" />
-              <input
-                type="text"
-                placeholder="Search news, college, keywords..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                aria-label="Search news"
-                className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-10 pr-10 py-3 text-base sm:text-sm font-bold text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all placeholder:text-gray-300"
-              />
-              {search && (
-                <button
-                  onClick={() => setSearch('')}
-                  aria-label="Clear search"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-700"
-                ><X className="w-4 h-4" /></button>
-              )}
-            </div>
-            {/* Filter toggle */}
-            <button
-              onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-              className="flex items-center gap-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-bold text-gray-600 hover:bg-purple-50 hover:border-purple-200 hover:text-purple-600 transition-all shrink-0"
-            >
-              <Filter className="w-4 h-4" />
-              Filter by College
-              {collegeFilter !== 'all' && <span className="w-2 h-2 rounded-full bg-purple-600" aria-label="College filter active" />}
-              <ChevronDown className={`w-4 h-4 transition-transform ${isFiltersOpen ? 'rotate-180' : ''}`} />
+            <button type="button" onClick={() => setSubmitOpen(true)} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-brand px-4 text-[14px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+              <Plus className="h-4 w-4" aria-hidden /> <span>Post<span className="hidden sm:inline"> an update</span></span>
             </button>
+          </header>
+
+          <div className="relative mb-3">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search news" placeholder="Search notices, e.g. exam form, date sheet"
+              className="h-11 w-full rounded-full border border-line bg-surface pl-10 pr-10 text-[15px] text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none" />
+            {search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-ink-muted hover:text-ink"><X className="h-4 w-4" /></button>}
           </div>
 
-          {/* Category chips — always visible, one tap to narrow down */}
-          {categories.length > 1 && (
-            <div className="flex gap-2 mt-3 overflow-x-auto pb-1 -mx-1 px-1" role="group" aria-label="Filter by category">
-              {['all', ...categories].map(c => (
-                <button
-                  key={c}
-                  onClick={() => setCategoryFilter(c)}
-                  aria-pressed={categoryFilter === c}
-                  className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition-all ${categoryFilter === c ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-purple-50 hover:text-purple-600'}`}
-                >{c === 'all' ? 'All' : c}</button>
+          {(colleges.length > 1 || categories.length > 1) && (
+            <div className="scrollbar-hide -mx-3 mb-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0" role="group" aria-label="Filters">
+              {colleges.length > 1 && <Chip selected={college === 'all'} onToggle={() => setCollege('all')}>All colleges</Chip>}
+              {colleges.length > 1 && colleges.map((c) => <React.Fragment key={c}><Chip selected={college === c} onToggle={() => setCollege(college === c ? 'all' : c)}>{c}</Chip></React.Fragment>)}
+              {categories.length > 1 && categories.map((c) => <React.Fragment key={`cat-${c}`}><Chip selected={category === c} onToggle={() => setCategory(category === c ? 'all' : c)}>{c}</Chip></React.Fragment>)}
+            </div>
+          )}
+
+          {!loading && !failed && (
+            <p className="mb-2 text-[13px] text-ink-muted" role="status">
+              {filtered.length} {filtered.length === 1 ? 'notice' : 'notices'} from the last 2 months
+              {hasFilters && <button type="button" onClick={clearFilters} className="ml-2 font-semibold text-brand hover:underline">Reset filters</button>}
+            </p>
+          )}
+
+          {loading && !news.length ? (
+            <div className="divide-y divide-line overflow-hidden rounded-card border border-line/70 bg-surface">
+              {Array.from({ length: 6 }).map((_, i) => <div key={i} className="flex gap-3 p-4"><Skeleton className="h-12 w-12 rounded-sm" /><div className="flex-1"><Skeleton className="mb-2 h-3 w-24" /><Skeleton className="h-4 w-3/4" /></div></div>)}
+            </div>
+          ) : failed && !news.length ? (
+            <div className="rounded-card border border-line/70 bg-surface"><EmptyState title="Couldn't load news" body="Check your connection and try again." action={<button type="button" onClick={loadNews} className={ghostBtn}>Retry</button>} /></div>
+          ) : !filtered.length ? (
+            <div className="rounded-card border border-line/70 bg-surface"><EmptyState title="No notices found" body={hasFilters ? 'Try a different search or filter.' : 'New notices show up here as soon as colleges publish them.'} action={hasFilters ? <button type="button" onClick={clearFilters} className={ghostBtn}>Reset filters</button> : undefined} /></div>
+          ) : (
+            <div className="space-y-5">
+              {groups.map((g) => (
+                <section key={g.label} aria-label={g.label}>
+                  <h2 className="mb-2 text-[12px] font-bold uppercase tracking-wide text-ink-muted">{g.label}</h2>
+                  <ul className="divide-y divide-line overflow-hidden rounded-card border border-line/70 bg-surface">
+                    {g.items.map((n) => {
+                      const dm = dayMonth(n.createdAt || '');
+                      const summary = BOILERPLATE.test(n.summary) ? '' : clean(n.summary);
+                      return (
+                        <li key={n.id || n.title} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-canvas/60">
+                          {n.imageUrl ? (
+                            <img src={n.imageUrl} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-sm object-cover" />
+                          ) : dm && (
+                            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-sm border border-line text-center leading-none" aria-hidden>
+                              <div><div className="text-[17px] font-bold text-ink">{dm.day}</div><div className="mt-0.5 text-[11px] font-semibold uppercase text-ink-muted">{dm.month}</div></div>
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="mb-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-ink-muted">
+                              <span className="font-semibold text-ink">{n.college || 'University'}</span>
+                              {n.category && n.category !== 'News' && <span className="rounded-full bg-line/60 px-2 py-px font-semibold">{n.category}</span>}
+                              {Date.now() - new Date(n.createdAt || 0).getTime() < 3 * DAY && <span className="rounded-full bg-brand-soft px-2 py-px font-semibold text-brand">New</span>}
+                              {n.submitted_by_name && <span>by {n.submitted_by_name}</span>}
+                            </p>
+                            <h3 className="text-[15px] font-semibold leading-snug text-ink">
+                              <button type="button" onClick={() => openNews(n)} className="text-left hover:underline focus-visible:outline-2 focus-visible:outline-brand">{n.title}</button>
+                            </h3>
+                            {summary && <p className="mt-0.5 line-clamp-2 text-[14px] text-ink-muted">{summary}</p>}
+                          </div>
+                          {n.url && (
+                            <a href={n.url} target="_blank" rel="noopener noreferrer" aria-label={`Open official notice: ${n.title}`} title={`Open on ${host(n.url) || 'official site'}`}
+                              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-line/60 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"><ExternalLink className="h-4 w-4" /></a>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
               ))}
             </div>
           )}
+        </main>
 
-          <AnimatePresence>
-            {isFiltersOpen && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden"
-              >
-                <div className="pt-4 mt-4 border-t border-gray-100">
-                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Filter by College</p>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => setCollegeFilter('all')}
-                      className={`px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${collegeFilter === 'all' ? 'bg-purple-600 text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-purple-50 hover:text-purple-600'}`}
-                    >All Colleges</button>
-                    {colleges.map(c => (
-                      <button
-                        key={c}
-                        onClick={() => setCollegeFilter(c)}
-                        className={`px-3 py-1.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${collegeFilter === c ? 'bg-purple-600 text-white shadow-md' : 'bg-gray-100 text-gray-500 hover:bg-purple-50 hover:text-purple-600'}`}
-                      >{c}</button>
-                    ))}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+        <aside className="hidden lg:block">
+          <div className="sticky top-20 space-y-4">
+            <section className="rounded-card border border-line/70 bg-surface p-4">
+              <h2 className="mb-1 text-[15px] font-bold text-ink">How this works</h2>
+              <p className="text-[14px] leading-normal text-ink-muted">We collect notices from official college websites every few hours. Students can also post updates, which our team checks first.</p>
+              <p className="mt-2 text-[13px] text-ink-muted">Always confirm dates on the official site. <Link to="/disclaimer" className="font-semibold text-ink underline">Disclaimer</Link></p>
+            </section>
+            <section className="rounded-card border border-line/70 bg-surface p-4">
+              <h2 className="mb-1 text-[15px] font-bold text-ink">Saw a notice we missed?</h2>
+              <p className="mb-3 text-[14px] text-ink-muted">Share it so your classmates don't miss it.</p>
+              <button type="button" onClick={() => setSubmitOpen(true)} className="min-h-11 w-full rounded-full bg-brand text-[14px] font-semibold text-white hover:bg-brand-hover">Post an update</button>
+            </section>
+          </div>
+        </aside>
       </div>
 
-      {/* ── Content ── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-32">
-        {!localLoading && (
-          <p className="text-xs font-black text-gray-400 uppercase tracking-widest mb-5">
-            {filtered.length} {filtered.length === 1 ? 'Article' : 'Articles'} · last 2 months
-            {collegeFilter !== 'all' && <span className="text-purple-500 ml-2">· {collegeFilter}</span>}
-            {activeFilterCount > 0 && (
-              <button onClick={clearAllFilters} className="ml-3 text-purple-600 hover:text-purple-800 underline underline-offset-2">Reset filters</button>
-            )}
-          </p>
-        )}
-
-        {localLoading ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="bg-white rounded-3xl border border-gray-100 shadow-sm flex overflow-hidden h-40 p-4 gap-4">
-                <Skeleton className="w-32 sm:w-40 h-full rounded-2xl shrink-0" />
-                <div className="flex-1 flex flex-col justify-between py-1">
-                  <div className="space-y-2">
-                    <div className="flex gap-2">
-                      <Skeleton className="h-3.5 w-16 rounded-md" />
-                      <Skeleton className="h-3.5 w-12 rounded-md" />
-                    </div>
-                    <Skeleton className="h-4.5 w-full rounded-full" />
-                    <Skeleton className="h-4.5 w-2/3 rounded-full" />
-                  </div>
-                  <div className="pt-2 border-t border-gray-50 flex justify-between items-center mt-auto">
-                    <Skeleton className="h-3.5 w-1/4 rounded-full" />
-                    <Skeleton className="h-4 w-10 rounded-full" />
-                  </div>
-                </div>
-              </div>
-            ))}
+      {/* Notice detail */}
+      <Sheet open={!!selected} onClose={closeNews} title={selected?.college || 'Notice'}>
+        {selected && (
+          <div className="space-y-4">
+            <p className="text-[13px] text-ink-muted">{selected.date}{selected.category ? ` · ${selected.category}` : ''}{selected.submitted_by_name ? ` · Posted by ${selected.submitted_by_name}` : ''}</p>
+            <h2 className="text-[20px] font-bold leading-snug text-ink">{selected.title}</h2>
+            {selected.imageUrl && <img src={selected.imageUrl} alt="" className="max-h-72 w-full rounded-sm object-cover" />}
+            {!BOILERPLATE.test(selected.summary) && clean(selected.summary) && <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink">{selected.summary.trim()}</p>}
+            {selected.submitted_by_name && <p className="rounded-sm bg-canvas px-3 py-2 text-[13px] text-ink-muted">Posted by a student. Check the official source before acting on it.</p>}
+            <div className="flex gap-2">
+              {selected.url && (
+                <a href={selected.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-hover">
+                  Open official notice <ExternalLink className="h-4 w-4" aria-hidden />
+                </a>
+              )}
+              <button type="button" onClick={() => share(selected)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line px-4 text-[15px] font-semibold text-ink hover:bg-line/50">
+                <Share2 className="h-4 w-4" aria-hidden /> Share
+              </button>
+            </div>
+            {selected.url && host(selected.url) && <p className="text-[12px] text-ink-muted">Source: {host(selected.url)}</p>}
           </div>
-        ) : filtered.length > 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {filtered.map((item, idx) => (
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(idx * 0.05, 0.3) }}
-                key={(item.id || item.title) + idx}
-                onClick={() => handleOpenNews(item)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleOpenNews(item); } }}
-                className="group bg-white border border-gray-100 rounded-2xl sm:rounded-3xl overflow-hidden hover:shadow-xl hover:shadow-purple-500/8 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-purple-500 focus:outline-none transition-all duration-300 cursor-pointer flex"
-              >
-                {/* Thumbnail */}
-                <div className="relative w-28 sm:w-44 shrink-0 bg-gradient-to-br from-purple-50 to-indigo-100 overflow-hidden">
-                  <img
-                    src={item.imageUrl || `https://picsum.photos/seed/${encodeURIComponent(item.title)}/300/400`}
-                    alt={item.title}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent to-black/5" />
-                </div>
+        )}
+      </Sheet>
 
-                {/* Content */}
-                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between min-w-0">
-                  {/* College + date */}
-                  <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className="text-[10px] font-black text-purple-600 uppercase tracking-wider bg-purple-50 px-2 py-0.5 rounded-md border border-purple-100 truncate max-w-[130px]">
-                      {item.college || 'University'}
-                    </span>
-                    <span className="text-[10px] font-semibold text-gray-400 flex items-center gap-1 shrink-0">
-                      <Clock className="w-3 h-3" />{item.date}
-                    </span>
-                    {item.category && item.category !== 'News' && (
-                      <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">{item.category}</span>
-                    )}
-                    {isNew(item) && (
-                      <span className="text-[10px] font-black text-white bg-rose-500 px-2 py-0.5 rounded-md uppercase tracking-wider">New</span>
-                    )}
-                  </div>
-
-                  {/* Title */}
-                  <h3 className="text-sm sm:text-base font-extrabold text-gray-900 group-hover:text-purple-600 transition-colors leading-snug line-clamp-2 mb-2">
-                    {item.title}
-                  </h3>
-
-                  {/* Summary */}
-                  <p className="text-gray-500 text-xs leading-relaxed line-clamp-2 flex-1">
-                    {item.summary}
-                  </p>
-
-                  {/* Footer */}
-                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-50">
-                    {/* Submitter info */}
-                    {item.submitted_by_name ? (
-                      <div className="flex items-center gap-1.5">
-                        <div className="w-5 h-5 rounded-full bg-purple-100 flex items-center justify-center shrink-0">
-                          <User className="w-3 h-3 text-purple-500" />
-                        </div>
-                        <span className="text-[10px] font-bold text-gray-400 truncate max-w-[100px]">
-                          {item.submitted_by_name}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5">
-                        <TrendingUp className="w-3 h-3 text-purple-400" />
-                        <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Official</span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-1 text-xs font-bold text-purple-500 group-hover:text-purple-700 transition-colors">
-                      Read <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
+      {/* Post an update */}
+      <Sheet open={submitOpen} onClose={closeSubmit} title="Post a college update" dismissible={submitStatus !== 'submitting'}>
+        {submitStatus === 'success' ? (
+          <div className="py-6 text-center">
+            <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-success" aria-hidden />
+            <p className="mb-1 text-[17px] font-bold text-ink">Thanks! Your update was sent.</p>
+            <p className="mb-5 text-[14px] text-ink-muted">Our team checks it before it appears here.</p>
+            <button type="button" onClick={closeSubmit} className={ghostBtn}>Done</button>
+          </div>
+        ) : !propUser ? (
+          <div className="py-6 text-center">
+            <p className="mb-1 text-[17px] font-bold text-ink">Log in to post an update</p>
+            <p className="mb-5 text-[14px] text-ink-muted">Sign in to share notices with fellow students.</p>
+            <Link to="/login" className="inline-flex min-h-11 items-center rounded-full bg-brand px-6 text-[15px] font-semibold text-white hover:bg-brand-hover">Log in</Link>
           </div>
         ) : (
-          <div className="bg-white rounded-[3rem] p-16 text-center border border-gray-100 shadow-xl">
-            <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <AlertCircle className="w-10 h-10 text-gray-200" />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="n-title" className={labelCls}>Title</label>
+              <input id="n-title" required maxLength={255} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. DU SOL exam form last date extended" className={fieldCls} />
             </div>
-            <h3 className="text-2xl font-black text-gray-900 mb-2 uppercase tracking-tighter">No News Found</h3>
-            <p className="text-gray-400 font-bold uppercase tracking-widest text-xs mb-6">Check back later for official updates.</p>
-            {activeFilterCount > 0 && (
-              <button
-                onClick={clearAllFilters}
-                className="bg-purple-600 text-white px-6 py-3 rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg hover:bg-purple-700 transition-all"
-              >Clear Filters</button>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="n-college" className={labelCls}>College</label>
+                <select id="n-college" required value={form.college} onChange={(e) => setForm({ ...form, college: e.target.value })} className={fieldCls}>
+                  <option value="">Choose…</option>
+                  {DU_COLLEGES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="n-cat" className={labelCls}>Type</label>
+                <select id="n-cat" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as typeof form.category })} className={fieldCls}>
+                  <option value="News">News</option><option value="Notice">Notice</option><option value="Announcement">Announcement</option>
+                </select>
+              </div>
+            </div>
+            {form.college === 'Other College / University' && (
+              <div>
+                <label htmlFor="n-custom" className={labelCls}>College name</label>
+                <input id="n-custom" required value={form.customCollege} onChange={(e) => setForm({ ...form, customCollege: e.target.value })} className={fieldCls} />
+              </div>
             )}
-          </div>
-        )}
-      </div>
-
-      {/* ── News Detail Modal ── */}
-      <AnimatePresence>
-        {selectedNews && (
-          <motion.div
-            key="news-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={selectedNews.title}
-            className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={handleCloseNews}
-              className="absolute inset-0 bg-black/80 backdrop-blur-md z-0"
-            />
-            <motion.div
-              initial={{ opacity: 0, y: 60 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 60 }}
-              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              className="relative z-10 w-full max-w-lg sm:max-w-2xl bg-white rounded-t-[2.5rem] sm:rounded-[2.5rem] shadow-2xl flex flex-col max-h-[95vh] sm:max-h-[90vh] overflow-hidden"
-            >
-              {/* Hero image */}
-              <div className="relative h-48 sm:h-64 bg-gradient-to-br from-purple-900 to-indigo-800 shrink-0 overflow-hidden">
-                {/* Mobile Drag Handle Overlay */}
-                <div className="sm:hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-30 w-10 h-1 bg-white/40 rounded-full" />
-                <img
-                  src={selectedNews.imageUrl || `https://picsum.photos/seed/${encodeURIComponent(selectedNews.title)}/1200/600`}
-                  className="w-full h-full object-cover opacity-60"
-                  alt={selectedNews.title}
-                  referrerPolicy="no-referrer"
-                  loading="lazy"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
-                <button onClick={handleCloseNews}
-                  aria-label="Close news detail"
-                  className="absolute top-4 right-4 p-2.5 bg-black/30 hover:bg-black/60 backdrop-blur-md rounded-full text-white transition-all border border-white/20 z-20">
-                  <X className="w-5 h-5" />
-                </button>
-                <div className="absolute bottom-0 left-0 right-0 p-5">
-                  <div className="flex flex-wrap gap-2 mb-2">
-                    <span className="bg-purple-600 text-white px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest">{selectedNews.date}</span>
-                    <span className="bg-white/20 backdrop-blur-sm text-white px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border border-white/20">
-                      {selectedNews.college || 'University'}
-                    </span>
-                  </div>
-                  <h2 className="text-xl sm:text-2xl font-black text-white leading-tight tracking-tight line-clamp-2">{selectedNews.title}</h2>
-                </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="n-date" className={labelCls}>Date</label>
+                <input id="n-date" type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={fieldCls} />
               </div>
-
-              {/* Scrollable body */}
-              <div className="overflow-y-auto flex-1 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:p-7 space-y-5 bg-white">
-                {/* Info tiles */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex items-center gap-3 p-3.5 bg-purple-50 rounded-2xl border border-purple-100">
-                    <GraduationCap className="w-5 h-5 text-purple-600 shrink-0" />
-                    <div>
-                      <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Source</p>
-                      <p className="text-xs font-extrabold text-purple-700 leading-tight truncate">{selectedNews.college || 'Official Updates'}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3.5 bg-indigo-50 rounded-2xl border border-indigo-100">
-                    <Clock className="w-5 h-5 text-indigo-600 shrink-0" />
-                    <div>
-                      <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Published</p>
-                      <p className="text-xs font-extrabold text-indigo-700 leading-tight">{selectedNews.date}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Submitter info — shown when submitted by a student */}
-                {selectedNews.submitted_by_name && (
-                  <div className="flex items-center gap-3 p-3.5 bg-green-50 rounded-2xl border border-green-100">
-                    <div className="w-9 h-9 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                      <User className="w-4 h-4 text-green-600" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest">Submitted By</p>
-                      <p className="text-sm font-extrabold text-green-700 truncate">{selectedNews.submitted_by_name}</p>
-                    </div>
-                    <span className="bg-green-100 text-green-700 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-lg border border-green-200 shrink-0">
-                      Student Contribution
-                    </span>
-                  </div>
-                )}
-
-                {/* Summary */}
-                <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100">
-                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] mb-3 flex items-center gap-2">
-                    <Info className="w-3.5 h-3.5 text-purple-500" />Details
-                  </h4>
-                  <p className="text-gray-700 text-sm leading-relaxed">{selectedNews.summary}</p>
-                </div>
-
-                {/* Actions */}
-                <div className="flex gap-3 pt-1">
-                  {selectedNews.url && (
-                    <a
-                      href={selectedNews.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-[2] bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2.5 shadow-xl shadow-purple-600/25 hover:scale-[1.02] active:scale-[0.98] transition-all"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      Read Full Notice
-                    </a>
-                  )}
-                  <button
-                    onClick={() => {
-                      const shareUrl = `${window.location.origin}/news?news=${encodeURIComponent(selectedNews.title)}`;
-                      if (navigator.share) {
-                        navigator.share({ title: selectedNews.title, text: selectedNews.summary, url: shareUrl }).catch(() => {});
-                      } else {
-                        navigator.clipboard.writeText(shareUrl);
-                        toast.success('Link copied!');
-                      }
-                    }}
-                    className="flex-1 bg-gray-100 text-gray-600 py-4 rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-gray-200 transition-all flex items-center justify-center gap-2"
-                  >
-                    <Send className="w-4 h-4" />Share
-                  </button>
-                </div>
+              <div>
+                <label htmlFor="n-url" className={labelCls}>Official link <span className="font-normal text-ink-muted">(recommended)</span></label>
+                <input id="n-url" type="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://" className={fieldCls} />
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Submit News Modal ── */}
-      {createPortal(
-        <AnimatePresence>
-          {isSubmitModalOpen && (
-            <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setIsSubmitModalOpen(false)}
-                className="absolute inset-0 bg-black/80 backdrop-blur-md"
-              />
-              <motion.div
-                initial={{ opacity: 0, y: 40 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 40 }}
-                transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-                onClick={e => e.stopPropagation()}
-                className="relative w-full max-w-2xl bg-white rounded-t-[1.75rem] sm:rounded-[2.5rem] overflow-hidden shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[90vh]"
-              >
-                {/* Mobile Drag Handle */}
-                <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-purple-50/70 shrink-0">
-                  <div className="w-10 h-1 bg-purple-200 rounded-full" />
-                </div>
-                {/* Modal Header */}
-                <div className="px-5 py-4 sm:p-7 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-purple-50 to-indigo-50 shrink-0">
-                  <div className="flex items-center gap-3 sm:gap-4">
-                    <div className="w-11 h-11 rounded-2xl bg-purple-100 flex items-center justify-center text-purple-600 shrink-0">
-                      <Newspaper className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tighter">Post News</h2>
-                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Share college updates with everyone</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setIsSubmitModalOpen(false)}
-                    className="p-2 hover:bg-gray-200 rounded-xl transition-colors shrink-0"
-                  >
-                    <X className="w-6 h-6 text-gray-400" />
-                  </button>
-                </div>
-
-                {/* Modal Body */}
-                <div className="flex-1 overflow-y-auto">
-                  <form id="submit-news-form" onSubmit={handleSubmitNews} className="p-6 sm:p-8 space-y-5">
-                    {submitStatus === 'success' ? (
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        className="text-center py-12"
-                      >
-                        <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                          <CheckCircle2 className="w-12 h-12 text-green-600" />
-                        </div>
-                        <h3 className="text-2xl font-black text-gray-900 mb-3 tracking-tighter">News Submitted!</h3>
-                        <p className="text-gray-500 font-bold uppercase tracking-widest text-xs">Our team will review it before publishing.</p>
-                      </motion.div>
-                    ) : !currentUser ? (
-                      /* Not logged in */
-                      <div className="flex flex-col items-center justify-center py-10 text-center space-y-5">
-                        <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center">
-                          <AlertCircle className="w-8 h-8 text-amber-600" />
-                        </div>
-                        <div>
-                          <h3 className="text-xl font-bold text-gray-900 mb-2">Sign in Required</h3>
-                          <p className="text-gray-500 font-medium text-sm">Sign in to submit news and share updates with fellow students.</p>
-                        </div>
-                        <Link
-                          to="/login"
-                          className="px-8 bg-purple-600 hover:bg-purple-700 text-white py-4 rounded-2xl font-bold text-base transition-all shadow-xl shadow-purple-600/20 block text-center"
-                        >Sign In to Continue</Link>
-                      </div>
-                    ) : (
-                      /* The form */
-                      <>
-                        {/* Submitter info banner */}
-                        <div className="flex items-center gap-3 p-4 bg-purple-50 rounded-2xl border border-purple-100">
-                          <div className="w-9 h-9 rounded-full bg-purple-200 flex items-center justify-center shrink-0">
-                            <User className="w-4 h-4 text-purple-700" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-[10px] font-black text-purple-400 uppercase tracking-widest">Posting as</p>
-                            <p className="text-sm font-extrabold text-purple-800 truncate">
-                              {currentUser.user_metadata?.full_name || currentUser.email?.split('@')[0] || 'Student'}
-                            </p>
-                            <p className="text-[10px] text-purple-400 truncate">{currentUser.email}</p>
-                          </div>
-                          <span className="bg-purple-100 text-purple-600 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-lg border border-purple-200 shrink-0">
-                            Your name will show
-                          </span>
-                        </div>
-
-                        {/* Title */}
-                        <div className="space-y-2">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
-                            News Title <span className="text-red-400">*</span>
-                          </label>
-                          <input
-                            required
-                            type="text"
-                            placeholder="e.g. DU Admission 2026 Schedule Released"
-                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 text-gray-900 placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all font-bold text-base sm:text-sm"
-                            value={submitForm.title}
-                            onChange={e => setSubmitForm({ ...submitForm, title: e.target.value })}
-                            maxLength={255}
-                          />
-                        </div>
-
-                        {/* College + Category row */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                          <div className="space-y-2">
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
-                              College / University <span className="text-red-400">*</span>
-                            </label>
-                            <select
-                              required
-                              className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all font-bold text-base sm:text-sm appearance-none cursor-pointer"
-                              value={submitForm.college}
-                              onChange={e => setSubmitForm({ ...submitForm, college: e.target.value })}
-                            >
-                              <option value="">Select College...</option>
-                              {DU_COLLEGES.map(c => (
-                                <option key={c} value={c}>{c}</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div className="space-y-2">
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Category</label>
-                            <select
-                              className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all font-bold text-base sm:text-sm appearance-none cursor-pointer"
-                              value={submitForm.category}
-                              onChange={e => setSubmitForm({ ...submitForm, category: e.target.value as any })}
-                            >
-                              <option value="News">📰 News</option>
-                              <option value="Notice">📋 Notice</option>
-                              <option value="Announcement">📢 Announcement</option>
-                            </select>
-                          </div>
-                        </div>
-
-                        {/* Custom college if Other */}
-                        {submitForm.college === 'Other College / University' && (
-                          <div className="space-y-2">
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Enter College Name <span className="text-red-400">*</span></label>
-                            <input
-                              required
-                              type="text"
-                              placeholder="Type your college name..."
-                              className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 text-gray-900 placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all font-bold text-base sm:text-sm"
-                              value={submitForm.customCollege}
-                              onChange={e => setSubmitForm({ ...submitForm, customCollege: e.target.value })}
-                            />
-                          </div>
-                        )}
-
-                        {/* Date + URL row */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                          <div className="space-y-2">
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1.5">
-                              <Calendar className="w-3 h-3" />News Date <span className="text-red-400">*</span>
-                            </label>
-                            <input
-                              required
-                              type="date"
-                              className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all font-bold text-base sm:text-sm cursor-pointer"
-                              value={submitForm.date}
-                              onChange={e => setSubmitForm({ ...submitForm, date: e.target.value })}
-                            />
-                          </div>
-                          <div className="space-y-2">
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1 flex items-center gap-1.5">
-                              <LinkIcon className="w-3 h-3" />Source URL (optional)
-                            </label>
-                            <input
-                              type="url"
-                              placeholder="https://..."
-                              className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 text-gray-900 placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all font-bold text-base sm:text-sm"
-                              value={submitForm.url}
-                              onChange={e => setSubmitForm({ ...submitForm, url: e.target.value })}
-                            />
-                          </div>
-                        </div>
-
-                        {/* Summary / Content */}
-                        <div className="space-y-2">
-                          <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">
-                            News Summary / Content <span className="text-red-400">*</span>
-                          </label>
-                          <textarea
-                            required
-                            rows={5}
-                            placeholder="Write the news details here... What happened? What should students know?"
-                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 text-gray-900 placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 transition-all font-bold text-base sm:text-sm resize-none"
-                            value={submitForm.summary}
-                            onChange={e => setSubmitForm({ ...submitForm, summary: e.target.value })}
-                            maxLength={3000}
-                          />
-                          <p className="text-right text-[10px] text-gray-300 font-bold">{submitForm.summary.length}/3000</p>
-                        </div>
-
-                        {/* Review note */}
-                        <div className="flex items-start gap-3 p-4 bg-amber-50 rounded-2xl border border-amber-100">
-                          <Info className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
-                          <p className="text-xs text-amber-700 font-medium leading-relaxed">
-                            Your submission will be reviewed by our team before publishing. Your name will be shown as the contributor on the news card. Please ensure the news is accurate and relevant to college students.
-                          </p>
-                        </div>
-                      </>
-                    )}
-                  </form>
-                </div>
-
-                {/* Modal Footer — submit button */}
-                {submitStatus !== 'success' && currentUser && (
-                  <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:p-6 border-t border-gray-100 bg-white shrink-0">
-                    <button
-                      type="submit"
-                      form="submit-news-form"
-                      disabled={submitStatus === 'submitting'}
-                      className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 rounded-2xl font-black uppercase tracking-widest text-sm flex items-center justify-center gap-3 shadow-xl shadow-purple-600/25 hover:scale-[1.01] active:scale-[0.99] transition-all disabled:opacity-60 disabled:scale-100"
-                    >
-                      {submitStatus === 'submitting' ? (
-                        <>
-                          <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                          Submitting...
-                        </>
-                      ) : (
-                        <>
-                          <Send className="w-5 h-5" />
-                          Submit News for Review
-                        </>
-                      )}
-                    </button>
-                  </div>
-                )}
-              </motion.div>
             </div>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
+            <div>
+              <label htmlFor="n-summary" className={labelCls}>Details</label>
+              <textarea id="n-summary" required rows={5} maxLength={3000} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} placeholder="What changed, who it affects, and any dates students need to know." className={`${fieldCls} resize-y`} />
+              <p className="mt-1 text-right text-[12px] text-ink-muted">{form.summary.length}/3000</p>
+            </div>
+            <p className="text-[13px] text-ink-muted">Posting as <strong className="text-ink">{propUser.user_metadata?.full_name || propUser.email?.split('@')[0] || 'Student'}</strong>. Your name is shown on the update after review.</p>
+            <button type="submit" disabled={submitStatus === 'submitting'} className="min-h-11 w-full rounded-full bg-brand text-[15px] font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
+              {submitStatus === 'submitting' ? 'Sending…' : 'Send for review'}
+            </button>
+          </form>
+        )}
+      </Sheet>
     </div>
   );
 };
-

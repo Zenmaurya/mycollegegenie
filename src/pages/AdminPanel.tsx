@@ -3096,7 +3096,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ user, appUser, isAuthLoa
             </button>
           </motion.div>
         ) : activeTab === 'blogs' ? (
-          <AdminBlogs defaultAuthorName={appUser?.displayName || 'MyCollegeGenie Editorial'} />
+          <AdminBlogs />
         ) : activeTab === 'jobs' ? (
           <AdminJobs />
         ) : activeTab === 'events' ? (
