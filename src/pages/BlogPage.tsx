@@ -332,6 +332,24 @@ function BlogArticle({ slug }: { slug: string }) {
   const v = useBlogVote(post || { id: '', score: 0, my_vote: 0 });
   const content = useMemo(() => (post ? prepareContent(post.content_html) : { html: '', toc: [] }), [post]);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [slug]);
+  // Highlight the section being read in the left nav (like Reddit's policy pages)
+  const [active, setActive] = useState('');
+  useEffect(() => {
+    if (!content.toc.length) return;
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        let id = '';
+        for (const t of content.toc) { const el = document.getElementById(t.id); if (el && el.getBoundingClientRect().top < 140) id = t.id; }
+        setActive(id);
+      });
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); };
+  }, [content]);
+  const jumpTo = (id: string) => { setActive(id); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); };
 
   if (isLoading) {
     return <div className="mx-auto max-w-3xl px-4 pt-6"><Skeleton className="mb-3 h-4 w-40" /><Skeleton className="mb-4 h-9 w-full" /><Skeleton className="h-64 w-full" /></div>;
@@ -352,7 +370,7 @@ function BlogArticle({ slug }: { slug: string }) {
   const more = (related.data?.items || []).filter((p) => p.id !== post.id).slice(0, 4);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-3 pb-24 pt-4 sm:px-4">
+    <div className="mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6">
       <Helmet>
         <title>{`${title} | MyCollegeGenie Blog`}</title>
         <meta name="description" content={description} />
@@ -390,20 +408,46 @@ function BlogArticle({ slug }: { slug: string }) {
         })}</script>
       </Helmet>
 
-      <div className="lg:grid lg:grid-cols-[1fr_260px] lg:gap-6">
+      <div className="lg:grid lg:grid-cols-[minmax(220px,300px)_minmax(0,760px)] lg:gap-16">
+        {/* Left: section nav, sticky (Reddit policy-page layout) */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-20 space-y-8 pt-2">
+            {content.toc.length > 1 && (
+              <>
+                <select aria-label="Jump to section" value={active} onChange={(e) => jumpTo(e.target.value)}
+                  className="h-12 w-full cursor-pointer rounded-full border border-ink/80 bg-surface px-5 text-[15px] font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                  <option value="" disabled>In this post</option>
+                  {content.toc.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+                </select>
+                <nav aria-label="In this post">
+                  <ol className="space-y-5">
+                    {content.toc.map((t) => (
+                      <li key={t.id}>
+                        <a href={`#${t.id}`} onClick={(e) => { e.preventDefault(); jumpTo(t.id); }} aria-current={active === t.id ? 'location' : undefined}
+                          className={`block text-[18px] leading-snug transition-colors ${active === t.id ? 'font-bold text-brand' : 'text-ink-muted hover:text-ink'}`}>{t.title}</a>
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              </>
+            )}
+            <Link to="/blog/write" className="flex h-12 items-center justify-center rounded-full border border-ink/80 px-5 text-[15px] font-semibold text-ink hover:bg-line/50">Write a post</Link>
+          </div>
+        </aside>
+
         <main className="min-w-0">
           {post.status !== 'published' && (
-            <div role="status" className={`mb-3 rounded-card px-4 py-3 text-[14px] font-semibold ${STATUS_STYLE[post.status]}`}>
+            <div role="status" className={`mb-4 rounded-card px-4 py-3 text-[14px] font-semibold ${STATUS_STYLE[post.status]}`}>
               {post.status === 'pending' ? 'This post is waiting for review. Only you and the team can see it.' : post.status === 'rejected' ? `Not approved${post.reject_reason ? `: ${post.reject_reason}` : ''}` : 'Draft: only you can see this post.'}
             </div>
           )}
-          <article className="rounded-card border border-line/70 bg-surface px-4 py-5 sm:px-8 sm:py-7">
-            <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1 text-[12px] text-ink-muted">
-              <Link to="/blog" className="hover:underline">Blog</Link><ChevronRight className="h-3 w-3" aria-hidden />
-              <Link to={`/blog?category=${encodeURIComponent(post.category)}`} className="font-semibold text-ink hover:underline">{post.category}</Link>
+          <article className="pt-2">
+            <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1 text-[14px] text-ink-muted">
+              <Link to="/blog" className="hover:underline">Blog</Link><ChevronRight className="h-3.5 w-3.5" aria-hidden />
+              <Link to={`/blog?category=${encodeURIComponent(post.category)}`} className="font-semibold text-brand hover:underline">{post.category}</Link>
             </nav>
-            <h1 className="mb-3 text-[26px] font-bold leading-tight text-ink sm:text-[34px]">{post.title}</h1>
-            <div className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-muted">
+            <h1 className="mb-5 text-[30px] font-extrabold leading-[1.15] tracking-tight text-ink sm:text-[40px]">{post.title}</h1>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-ink-muted">
               <Avatar name={post.author_display} size="sm" />
               <UserLink username={post.author_username} className="font-semibold text-ink">{post.author_display}</UserLink>
               <span aria-hidden>·</span>
@@ -411,16 +455,18 @@ function BlogArticle({ slug }: { slug: string }) {
               <span aria-hidden>·</span><span>{post.read_minutes} min read</span>
               {canEdit && <Link to={`/blog/edit/${post.id}`} className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line px-3 font-semibold text-ink hover:bg-line/50"><Pencil className="h-3.5 w-3.5" /> Edit</Link>}
             </div>
-            {post.cover_url && <img src={post.cover_url} alt="" className="mb-6 aspect-[16/9] w-full rounded-card border border-line object-cover" />}
+            <hr className="my-7 border-line" />
+            {post.cover_url && <img src={post.cover_url} alt="" className="mb-8 aspect-[16/9] w-full rounded-card object-cover" />}
 
-            {content.toc.length > 2 && (
-              <details className="mb-6 rounded-card border border-line bg-canvas/60 px-4 py-3 lg:hidden">
-                <summary className="cursor-pointer text-[14px] font-semibold text-ink">In this post</summary>
-                <ol className="mt-2 space-y-1.5 text-[14px]">{content.toc.map((t) => <li key={t.id}><a href={`#${t.id}`} className="text-ink-muted hover:text-ink hover:underline">{t.title}</a></li>)}</ol>
-              </details>
+            {content.toc.length > 1 && (
+              <select aria-label="Jump to section" value={active} onChange={(e) => jumpTo(e.target.value)}
+                className="mb-8 h-12 w-full cursor-pointer rounded-full border border-ink/80 bg-surface px-5 text-[15px] font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden">
+                <option value="" disabled>In this post</option>
+                {content.toc.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+              </select>
             )}
 
-            <div className="blog-content" dangerouslySetInnerHTML={{ __html: content.html }} />
+            <div className="blog-content blog-article" dangerouslySetInnerHTML={{ __html: content.html }} />
 
             {post.tags.length > 0 && (
               <div className="mt-6 flex flex-wrap gap-2">
@@ -442,22 +488,6 @@ function BlogArticle({ slug }: { slug: string }) {
             </section>
           )}
         </main>
-
-        <aside className="hidden lg:block">
-          <div className="sticky top-20 space-y-4">
-            {content.toc.length > 2 && (
-              <nav aria-label="In this post" className="rounded-card border border-line/70 bg-surface p-4">
-                <h2 className="mb-2 text-[12px] font-bold uppercase tracking-wide text-ink-muted">In this post</h2>
-                <ol className="space-y-2 text-[14px]">{content.toc.map((t) => <li key={t.id}><a href={`#${t.id}`} className="text-ink-muted hover:text-ink hover:underline">{t.title}</a></li>)}</ol>
-              </nav>
-            )}
-            <section className="rounded-card border border-line/70 bg-surface p-4">
-              <h2 className="mb-1 text-[15px] font-bold text-ink">Have something to share?</h2>
-              <p className="mb-3 text-[14px] text-ink-muted">Write a guide for other students. We review every post.</p>
-              <Link to="/blog/write" className="flex min-h-11 items-center justify-center rounded-full bg-brand text-[14px] font-semibold text-white hover:bg-brand-hover">Write a post</Link>
-            </section>
-          </div>
-        </aside>
       </div>
     </div>
   );
