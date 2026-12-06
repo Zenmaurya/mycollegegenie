@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import DOMPurify from 'dompurify';
 import { toast } from 'sonner';
-import { ChevronRight, Clock, PenSquare, Pencil, Search, Trash2, X } from 'lucide-react';
+import { ArrowUp, Check, ChevronRight, Clock, PenSquare, Pencil, Search, Trash2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Tabs } from '../components/ui/Tabs';
 import { Chip } from '../components/ui/Chip';
@@ -253,6 +253,12 @@ function prepareContent(html: string) {
   doc.querySelectorAll('h2').forEach((h, i) => {
     const id = `${(h.textContent || 'section').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'section'}-${i}`;
     h.id = id; toc.push({ id, title: h.textContent || '' });
+    // Summary sections get a highlighted box (classes added after sanitising, so authors can't inject their own)
+    if (/^(key takeaways?|summary|tl;?dr|in short)$/i.test((h.textContent || '').trim())) {
+      h.classList.add('takeaways-title');
+      const list = h.nextElementSibling;
+      if (list && /^(UL|OL)$/.test(list.tagName)) list.classList.add('takeaways-list');
+    }
   });
   doc.querySelectorAll('a[href]').forEach((a) => {
     const href = a.getAttribute('href') || '';
@@ -334,8 +340,10 @@ function BlogArticle({ slug }: { slug: string }) {
   useEffect(() => { window.scrollTo({ top: 0 }); }, [slug]);
   // Highlight the section being read in the left nav (like Reddit's policy pages)
   const [active, setActive] = useState('');
+  const [progress, setProgress] = useState(0);
+  const articleRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!content.toc.length) return;
+    if (!content.html) return;
     let raf = 0;
     const onScroll = () => {
       cancelAnimationFrame(raf);
@@ -343,12 +351,16 @@ function BlogArticle({ slug }: { slug: string }) {
         let id = '';
         for (const t of content.toc) { const el = document.getElementById(t.id); if (el && el.getBoundingClientRect().top < 140) id = t.id; }
         setActive(id);
+        const r = articleRef.current?.getBoundingClientRect();
+        if (r) setProgress(Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight))));
       });
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); };
   }, [content]);
+  const activeIdx = content.toc.findIndex((t) => t.id === active);
+  const minutesLeft = post ? Math.ceil(post.read_minutes * (1 - progress)) : 0;
   const jumpTo = (id: string) => { setActive(id); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); };
 
   if (isLoading) {
@@ -408,9 +420,13 @@ function BlogArticle({ slug }: { slug: string }) {
         })}</script>
       </Helmet>
 
-      <div className="lg:grid lg:grid-cols-[minmax(220px,300px)_minmax(0,760px)] lg:gap-16">
+      {/* Reading progress */}
+      <div aria-hidden className="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left bg-brand transition-transform duration-100" style={{ transform: `scaleX(${progress})` }} />
+
+      {/* xl, not lg: with the app's own left nav, a 1024px window leaves too little room for two columns */}
+      <div className="mx-auto max-w-[760px] xl:grid xl:max-w-none xl:grid-cols-[minmax(220px,280px)_minmax(0,760px)] xl:gap-14">
         {/* Left: section nav, sticky (Reddit policy-page layout) */}
-        <aside className="hidden lg:block">
+        <aside className="hidden xl:block">
           <div className="sticky top-20 space-y-8 pt-2">
             {content.toc.length > 1 && (
               <>
@@ -420,11 +436,18 @@ function BlogArticle({ slug }: { slug: string }) {
                   {content.toc.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
                 </select>
                 <nav aria-label="In this post">
-                  <ol className="space-y-5">
-                    {content.toc.map((t) => (
+                  <p className="mb-4 text-[13px] font-semibold uppercase tracking-wide text-ink-muted">
+                    {activeIdx >= 0 ? `Section ${activeIdx + 1} of ${content.toc.length}` : `${content.toc.length} sections`}
+                    {minutesLeft > 0 && ` · ${minutesLeft} min left`}
+                  </p>
+                  <ol className="space-y-4 border-l border-line">
+                    {content.toc.map((t, i) => (
                       <li key={t.id}>
                         <a href={`#${t.id}`} onClick={(e) => { e.preventDefault(); jumpTo(t.id); }} aria-current={active === t.id ? 'location' : undefined}
-                          className={`block text-[18px] leading-snug transition-colors ${active === t.id ? 'font-bold text-brand' : 'text-ink-muted hover:text-ink'}`}>{t.title}</a>
+                          className={`-ml-px flex items-start gap-2 border-l-2 pl-4 text-[17px] leading-snug transition-colors ${active === t.id ? 'border-brand font-bold text-brand' : i < activeIdx ? 'border-transparent text-ink hover:text-brand' : 'border-transparent text-ink-muted hover:text-ink'}`}>
+                          <span className="min-w-0 flex-1">{t.title}</span>
+                          {i < activeIdx && <Check className="mt-1 h-4 w-4 shrink-0 text-success" aria-label="read" />}
+                        </a>
                       </li>
                     ))}
                   </ol>
@@ -441,7 +464,7 @@ function BlogArticle({ slug }: { slug: string }) {
               {post.status === 'pending' ? 'This post is waiting for review. Only you and the team can see it.' : post.status === 'rejected' ? `Not approved${post.reject_reason ? `: ${post.reject_reason}` : ''}` : 'Draft: only you can see this post.'}
             </div>
           )}
-          <article className="pt-2">
+          <article ref={articleRef} className="pt-2">
             <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-1 text-[14px] text-ink-muted">
               <Link to="/blog" className="hover:underline">Blog</Link><ChevronRight className="h-3.5 w-3.5" aria-hidden />
               <Link to={`/blog?category=${encodeURIComponent(post.category)}`} className="font-semibold text-brand hover:underline">{post.category}</Link>
@@ -460,7 +483,7 @@ function BlogArticle({ slug }: { slug: string }) {
 
             {content.toc.length > 1 && (
               <select aria-label="Jump to section" value={active} onChange={(e) => jumpTo(e.target.value)}
-                className="mb-8 h-12 w-full cursor-pointer rounded-full border border-ink/80 bg-surface px-5 text-[15px] font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden">
+                className="mb-8 h-12 w-full cursor-pointer rounded-full border border-ink/80 bg-surface px-5 text-[15px] font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand xl:hidden">
                 <option value="" disabled>In this post</option>
                 {content.toc.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
               </select>
@@ -477,14 +500,24 @@ function BlogArticle({ slug }: { slug: string }) {
               <PostActions sparks={Math.max(0, v.score)} sparked={v.my === 1} poofed={v.my === -1} commentCount={post.comment_count}
                 onSpark={() => v.vote(1)} onPoof={() => v.vote(-1)} onShare={() => shareLink(url, post.title)} onComment={() => document.getElementById('comments')?.scrollIntoView({ behavior: 'smooth' })} />
             )}
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-ink-muted hover:text-ink">
+              <ArrowUp className="h-4 w-4" aria-hidden /> Back to top
+            </button>
           </article>
+
+          {more[0] && (
+            <section aria-label="Up next" className="mt-8">
+              <h2 className="mb-3 text-[13px] font-bold uppercase tracking-wide text-ink-muted">Up next</h2>
+              <BlogCard post={more[0]} />
+            </section>
+          )}
 
           {post.status === 'published' && <Comments post={post} />}
 
-          {more.length > 0 && (
+          {more.length > 1 && (
             <section className="mt-6">
               <h2 className="mb-3 text-[17px] font-bold text-ink">More in {post.category}</h2>
-              <div className="space-y-3">{more.map((p) => <React.Fragment key={p.id}><BlogCard post={p} /></React.Fragment>)}</div>
+              <div className="space-y-3">{more.slice(1).map((p) => <React.Fragment key={p.id}><BlogCard post={p} /></React.Fragment>)}</div>
             </section>
           )}
         </main>
