@@ -33,7 +33,7 @@ function ConversationRow({ c, active }: { c: ChatRow; active: boolean }) {
       <Link to={c.href} aria-current={active ? 'page' : undefined}
         className={`flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${active ? 'bg-brand-soft' : 'hover:bg-canvas'}`}>
         {c.group
-          ? <span className="relative inline-flex shrink-0"><Avatar name={c.name} size="lg" /><span className="absolute bottom-0 right-0 grid h-5 w-5 place-items-center rounded-full bg-brand text-white ring-2 ring-surface"><Users className="h-3 w-3" aria-hidden /></span></span>
+          ? <span className="relative inline-flex shrink-0"><Avatar src={c.photoUrl} name={c.name} size="lg" /><span className="absolute bottom-0 right-0 grid h-5 w-5 place-items-center rounded-full bg-brand text-white ring-2 ring-surface"><Users className="h-3 w-3" aria-hidden /></span></span>
           : <Avatar src={c.photoUrl} name={c.name} size="lg" />}
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
@@ -43,6 +43,7 @@ function ConversationRow({ c, active }: { c: ChatRow; active: boolean }) {
           </span>
           <span className="mt-0.5 flex items-center gap-2">
             <span className={`block flex-1 truncate text-[14px] ${c.unread ? 'font-medium text-ink' : 'text-ink-muted'}`}>{c.lastMessage ?? (c.group ? c.sub : 'No messages yet')}</span>
+            {c.mentionUnread && <span aria-label="You were mentioned" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[12px] font-bold leading-none text-white">@</span>}
             {c.unread && <Dot />}
           </span>
         </span>

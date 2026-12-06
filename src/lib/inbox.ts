@@ -89,14 +89,14 @@ export interface ChatRow {
   lastMessage: string | null; lastMessageAt: string | null; unread: boolean; mentionUnread?: boolean;
 }
 type DirectRow = { id: string; other: { displayName: string; photoUrl: string | null }; listing: { title: string | null } | null; lastMessage: string | null; lastMine?: boolean; lastMessageAt: string | null; unread: boolean };
-type GroupRow = { id: string; name: string; memberCount: number; lastMessage: string | null; lastMessageAt: string | null; unread: boolean; mentionUnread?: boolean };
+type GroupRow = { id: string; name: string; photoUrl?: string | null; memberCount: number; lastMessage: string | null; lastMessageAt: string | null; unread: boolean; mentionUnread?: boolean };
 
 /** 1:1 chats and groups in one list, newest activity first. */
 export function chatRows(chats: DirectRow[], groups: GroupRow[]): ChatRow[] {
   const rows: ChatRow[] = [
     ...chats.map((c) => ({ id: c.id, href: `/inbox/${c.id}`, name: c.other.displayName, sub: c.listing?.title ?? null, photoUrl: c.other.photoUrl, group: false,
       lastMessage: c.lastMessage && c.lastMine ? `You: ${c.lastMessage}` : c.lastMessage, lastMessageAt: c.lastMessageAt, unread: c.unread })),
-    ...groups.map((g) => ({ id: g.id, href: `/inbox/g/${g.id}`, name: g.name, sub: `Group · ${g.memberCount} member${g.memberCount === 1 ? '' : 's'}`, photoUrl: null, group: true,
+    ...groups.map((g) => ({ id: g.id, href: `/inbox/g/${g.id}`, name: g.name, sub: `Group · ${g.memberCount} member${g.memberCount === 1 ? '' : 's'}`, photoUrl: g.photoUrl ?? null, group: true,
       lastMessage: g.lastMessage, lastMessageAt: g.lastMessageAt, unread: g.unread, mentionUnread: !!g.mentionUnread })),
   ];
   const time = (s: string | null) => (s ? new Date(s).getTime() : 0);

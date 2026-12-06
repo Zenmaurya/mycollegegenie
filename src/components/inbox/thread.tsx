@@ -1,9 +1,10 @@
 // The parts a 1:1 conversation and a group thread share: full-height layout, header, message list, composer.
 import React, { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock3, SendHorizontal, SmilePlus } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock3, SendHorizontal, SmilePlus, X } from 'lucide-react';
 import { clusterPos, groupByDay, isEmojiOnly, linkParts, MAX_MESSAGE, type ChatMessage } from '../../lib/inbox';
-import { DELETED_TEXT, mentionParts, REMOVED_TEXT } from '../../lib/messages';
+import { DELETED_TEXT, insertMention, mentionParts, mentionQuery, REMOVED_TEXT } from '../../lib/messages';
+import { Avatar } from '../ui/Avatar';
 
 export function useIsDesktop() {
   const mq = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
@@ -96,9 +97,19 @@ export function Dock({ children }: { children: React.ReactNode }) {
   return <div className="shrink-0 border-t border-line bg-surface px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-4">{children}</div>;
 }
 
-export function Composer({ onSend, reason, desktop }: { onSend: (text: string) => Promise<boolean>; reason: string | null; desktop: boolean }) {
+export interface Mentionable { username: string; displayName: string; photoUrl: string | null }
+
+export function Composer({ onSend, reason, desktop, replyTo, onCancelReply, editing, onCancelEdit, onSaveEdit, mentionables }: {
+  onSend: (text: string) => Promise<boolean>; reason: string | null; desktop: boolean;
+  replyTo?: ChatMessage | null; onCancelReply?: () => void;
+  editing?: ChatMessage | null; onCancelEdit?: () => void; onSaveEdit?: (text: string) => Promise<boolean>;
+  mentionables?: Mentionable[];
+}) {
   const [text, setText] = useState('');
+  const [caret, setCaret] = useState(0);
+  const [pick, setPick] = useState(0);
   const ta = useRef<HTMLTextAreaElement>(null);
+  const draft = useRef<string | null>(null); // the unsent text, put back when an edit ends
   const trimmed = text.trim();
   const off = !!reason;
   useLayoutEffect(() => { // grow with the text, up to about 5 lines
@@ -107,25 +118,81 @@ export function Composer({ onSend, reason, desktop }: { onSend: (text: string) =
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
   }, [text]);
+  // starting an edit loads the message text; ending it restores the draft
+  useEffect(() => {
+    if (editing) { if (draft.current === null) draft.current = text; setText(editing.content); }
+    else if (draft.current !== null) { setText(draft.current); draft.current = null; }
+    if (editing || replyTo) ta.current?.focus();
+  }, [editing?.id, replyTo?.id]);
+
+  const q = mentionables?.length ? mentionQuery(text, caret) : null;
+  const lc = q?.query.toLowerCase() ?? '';
+  const matches = q ? mentionables!.filter((p) => p.username.toLowerCase().startsWith(lc) || p.displayName.toLowerCase().startsWith(lc)).slice(0, 6) : [];
+  const choose = (p: Mentionable) => {
+    if (!q) return;
+    const r = insertMention(text, q.start, caret, p.username);
+    setText(r.text); setCaret(r.caret); setPick(0);
+    requestAnimationFrame(() => { ta.current?.focus(); ta.current?.setSelectionRange(r.caret, r.caret); });
+  };
+  const cancel = () => (editing ? onCancelEdit?.() : onCancelReply?.());
+
   const submit = async () => {
     if (!trimmed || off) return;
+    if (editing) {
+      if (trimmed === editing.content.trim()) { onCancelEdit?.(); return; }
+      if (await onSaveEdit?.(trimmed)) draft.current = ''; // saved: the edit bar closes and the box empties
+      return;
+    }
     setText(''); // cleared at once; put back if sending fails
     if (!(await onSend(trimmed))) setText((t) => t || trimmed);
   };
+  const bar = editing ?? replyTo;
   return (
     <Dock>
       {reason && <p className="mb-2 text-center text-[13px] text-ink-muted">{reason}</p>}
-      <div className="flex items-end gap-2">
+      {bar && !off && (
+        <div className="mb-2 flex items-center gap-2 rounded-lg border-l-[3px] border-brand bg-canvas py-1 pl-2">
+          <div className="min-w-0 flex-1 text-[13px] leading-[18px]">
+            <span className="block font-semibold text-brand">{editing ? 'Edit message' : `Replying to ${replyTo!.mine ? 'yourself' : replyTo!.senderName ?? 'message'}`}</span>
+            <span className="block truncate text-ink-muted">{bar.content}</span>
+          </div>
+          <button type="button" onClick={cancel} aria-label={editing ? 'Cancel edit' : 'Cancel reply'}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-line focus-visible:outline-2 focus-visible:outline-brand"><X className="h-4 w-4" aria-hidden /></button>
+        </div>
+      )}
+      <div className="relative flex items-end gap-2">
+        {matches.length > 0 && (
+          <ul role="listbox" aria-label="Mention someone" className="absolute bottom-full left-0 z-20 mb-2 w-full max-w-xs overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-modal">
+            {matches.map((p, i) => (
+              <li key={p.username} role="option" aria-selected={i === pick}>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => choose(p)}
+                  className={`flex min-h-11 w-full items-center gap-2 px-3 text-left ${i === pick ? 'bg-canvas' : 'hover:bg-canvas'}`}>
+                  <Avatar src={p.photoUrl} name={p.displayName} size="sm" />
+                  <span className="min-w-0 truncate text-[14px] text-ink">{p.displayName} <span className="text-ink-muted">@{p.username}</span></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <textarea
           ref={ta} value={text} rows={1} maxLength={MAX_MESSAGE} disabled={off} aria-label="Message" enterKeyHint={desktop ? 'send' : 'enter'}
-          placeholder={off ? 'Messaging is off' : 'Message'}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => { if (desktop && e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }}
+          placeholder={off ? 'Messaging is off' : mentionables?.length ? 'Message (type @ to mention)' : 'Message'}
+          onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart ?? e.target.value.length); setPick(0); }}
+          onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+          onKeyDown={(e) => {
+            if (matches.length) {
+              if (e.key === 'ArrowDown') { e.preventDefault(); setPick((i) => (i + 1) % matches.length); return; }
+              if (e.key === 'ArrowUp') { e.preventDefault(); setPick((i) => (i - 1 + matches.length) % matches.length); return; }
+              if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); choose(matches[Math.min(pick, matches.length - 1)]); return; }
+            }
+            if (e.key === 'Escape' && bar) { e.preventDefault(); cancel(); return; }
+            if (desktop && e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); }
+          }}
           className="min-h-11 flex-1 resize-none rounded-[22px] border border-line bg-canvas px-4 py-[10px] text-[15px] leading-[22px] text-ink placeholder:text-ink-muted focus:border-brand/60 focus:outline-none focus-visible:outline-none disabled:opacity-60"
         />
-        <button type="button" onMouseDown={(e) => e.preventDefault() /* keep the keyboard open */} onClick={() => void submit()} disabled={!trimmed || off} aria-label="Send message"
+        <button type="button" onMouseDown={(e) => e.preventDefault() /* keep the keyboard open */} onClick={() => void submit()} disabled={!trimmed || off} aria-label={editing ? 'Save edit' : 'Send message'}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand text-white transition-[transform,background-color] hover:bg-brand-hover active:scale-95 disabled:bg-line disabled:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-          <SendHorizontal className="h-5 w-5" aria-hidden />
+          {editing ? <Check className="h-5 w-5" aria-hidden /> : <SendHorizontal className="h-5 w-5" aria-hidden />}
         </button>
       </div>
       {text.length > MAX_MESSAGE - 200 && <p className="mt-1 text-right text-[12px] text-ink-muted">{text.length}/{MAX_MESSAGE}</p>}

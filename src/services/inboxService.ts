@@ -9,11 +9,11 @@ export interface Conversation {
   listing: { type: string; id: string; title: string | null; photo: string | null } | null;
   lastMessage: string | null; lastMine?: boolean; lastMessageAt: string | null; unread: boolean;
 }
-export interface GroupSummary { id: string; name: string; memberCount: number; unread: boolean; mentionUnread?: boolean; lastMessage: string | null; lastMessageAt: string | null }
+export interface GroupSummary { id: string; name: string; photoUrl?: string | null; memberCount: number; unread: boolean; mentionUnread?: boolean; lastMessage: string | null; lastMessageAt: string | null }
 export interface PickPerson { id: string; username: string | null; displayName: string; photoUrl: string | null }
 export interface GroupMember extends PickPerson { role: 'admin' | 'member'; me: boolean }
 export interface GroupThread {
-  group: { id: string; name: string; myRole: 'admin' | 'member'; description: string | null; category: string | null; joinPolicy: JoinPolicy; communityId: string | null };
+  group: { id: string; name: string; photoUrl?: string | null; myRole: 'admin' | 'member'; description: string | null; category: string | null; joinPolicy: JoinPolicy; communityId: string | null };
   members: GroupMember[]; hasMore: boolean; messages: ChatMessage[];
 }
 export interface GroupPreview { group: GroupInfo; canJoin: boolean; reason: string | null; messages: ChatMessage[] }
@@ -58,7 +58,7 @@ export const InboxService = {
   deleteMessage: (kind: ThreadKind, id: string, mid: string, scope: 'me' | 'everyone') => fetchWithAuth(`${msg(kind, id, mid)}?for=${scope}`, { method: 'DELETE' }),
   react: (kind: ThreadKind, id: string, mid: string, emoji: string) => fetchWithAuth(`${msg(kind, id, mid)}/reaction`, { method: 'PUT', body: JSON.stringify({ emoji }) }),
   unreact: (kind: ThreadKind, id: string, mid: string) => fetchWithAuth(`${msg(kind, id, mid)}/reaction`, { method: 'DELETE' }),
-  updateGroup: (id: string, input: Partial<GroupInput>) => fetchWithAuth(grp(id), { method: 'PATCH', body: JSON.stringify(input) }),
+  updateGroup: (id: string, input: Partial<GroupInput> & { photoUrl?: string | null }) => fetchWithAuth(grp(id), { method: 'PATCH', body: JSON.stringify(input) }),
   discoverGroups: async (limit?: number): Promise<DiscoverGroup[]> => (await fetchWithAuth(fresh(`/api/chat/groups/discover${limit ? `?limit=${limit}` : ''}`))).items ?? [],
   groupPreview: (id: string): Promise<GroupPreview> => fetchWithAuth(fresh(`${grp(id)}/preview`)),
   joinGroup: (id: string): Promise<{ id: string }> => post(`${grp(id)}/join`),

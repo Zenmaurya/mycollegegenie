@@ -11,6 +11,9 @@ import { activityLine, policyBadge, type GroupInput } from '../../lib/groupDisco
 import { GroupSettingsFields } from '../../components/inbox/GroupSettingsFields';
 import { trackEvent } from '../../lib/monitoring';
 import { MemberPicker } from '../../components/inbox/pickers';
+import { useMessageActions } from '../../components/inbox/MessageActions';
+import { ForumService } from '../../services/forumService';
+import { compressImage, isSupportedImageType } from '../../lib/compressImage';
 import { Avatar } from '../../components/ui/Avatar';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/button';
@@ -100,6 +103,11 @@ function GroupInfoSheet({ id, thread, onClose, onChanged, onLeave, onReport }: {
   const dirty = Object.keys(changes).length > 0;
   const saveSettings = () => act.mutate(() => InboxService.updateGroup(id, changes));
   const add = () => act.mutate(async () => { await InboxService.addMembers(id, ids); setIds([]); setAdding(false); });
+  const setPhoto = (file: File | undefined) => {
+    if (!file) return;
+    if (!isSupportedImageType(file.type)) { toast.error('Use a JPG, PNG or WebP photo'); return; }
+    act.mutate(async () => { await InboxService.updateGroup(id, { photoUrl: await ForumService.uploadPostImage(await compressImage(file, 512)) }); toast.success('Group photo updated'); });
+  };
 
   const memberMenu = (m: GroupMember) => [
     ...(admin && m.role !== 'admin' ? [{ label: 'Make admin', onSelect: () => act.mutate(() => InboxService.makeAdmin(id, m.id)) }] : []),
@@ -118,6 +126,18 @@ function GroupInfoSheet({ id, thread, onClose, onChanged, onLeave, onReport }: {
   return (
     <Sheet open onClose={onClose} title="Group info">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+        <div className="flex flex-col items-center gap-2">
+          {group.photoUrl ? <Avatar src={group.photoUrl} name={group.name} size="lg" /> : <GroupAvatar name={group.name} big />}
+          {admin && (
+            <div className="flex gap-2">
+              <label className={`inline-flex min-h-9 cursor-pointer items-center rounded-full bg-line/60 px-3.5 text-[13px] font-semibold text-ink hover:bg-line focus-within:outline-2 focus-within:outline-brand ${act.isPending ? 'pointer-events-none opacity-60' : ''}`}>
+                {group.photoUrl ? 'Change photo' : 'Add group photo'}
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { setPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+              </label>
+              {group.photoUrl && <Button size="sm" variant="ghost" disabled={act.isPending} onClick={() => act.mutate(() => InboxService.updateGroup(id, { photoUrl: null }))}>Remove</Button>}
+            </div>
+          )}
+        </div>
         {admin && (
           <form onSubmit={rename} className="flex items-end gap-2">
             <div className="min-w-0 flex-1">
@@ -183,15 +203,28 @@ function GroupThreadView({ id }: { id: string }) {
   const last = all[all.length - 1];
   const tail = shown[shown.length - 1];
   const scroll = useChatScroll(shown[0]?.id, tail?.id, !!tail?.mine);
+  const acts = useMessageActions({
+    kind: 'group', threadId: id, queryKey: ['inbox', 'group', id], isAdmin: page?.group.myRole === 'admin', canWrite: true,
+    older, setOlder, setOlderMore, hasMore: olderMore ?? page?.hasMore ?? false, firstId: all[0]?.id,
+    loadPage: (before) => InboxService.groupThread(id, before), refetch: () => q.refetch(), box: scroll.box,
+    report: (m, why, note) => InboxService.reportGroup(id, why, note, undefined, m.id),
+  });
+  const members = page?.members;
+  const mentionNames = useMemo(() => new Set((members ?? []).flatMap((m) => (m.username ? [m.username.toLowerCase()] : []))), [members]);
+  const mentionables = useMemo(() => (members ?? []).flatMap((m) => (!m.me && m.username ? [{ username: m.username, displayName: m.displayName, photoUrl: m.photoUrl }] : [])), [members]);
 
   const refreshLists = () => { void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY }); void qc.invalidateQueries({ queryKey: UNREAD_KEY }); };
   useEffect(() => { if (q.isSuccess) refreshLists(); }, [q.isSuccess, id, last?.id]); // opening or a new message changes the badge
   const refresh = () => { void q.refetch(); refreshLists(); };
 
-  const send = useMutation({ mutationFn: (text: string) => InboxService.sendGroup(id, text) });
+  const send = useMutation({ mutationFn: ({ text, replyToId }: { text: string; replyToId?: string }) => InboxService.sendGroup(id, text, replyToId) });
   const onSend = (text: string) => runSend(text, async () => {
+    const replyToId = acts.replyTo?.id;
     try {
-      await send.mutateAsync(text);
+      await send.mutateAsync({ text, replyToId });
+      if (replyToId) { trackEvent('message_reply'); acts.setReplyTo(null); }
+      const mentioned = new Set([...text.matchAll(/(?:^|\s)@([A-Za-z0-9_.]{3,30})/g)].map((x) => x[1].toLowerCase()).filter((u) => mentionNames.has(u))).size;
+      if (mentioned) trackEvent('mention_sent', { count: mentioned });
       if (joined) { trackEvent('group_first_message', { groupId: id }); setParams({}, { replace: true }); }
       refreshLists(); await q.refetch(); return true;
     } catch (e) { toast.error(errText(e)); return false; }
@@ -226,7 +259,7 @@ function GroupThreadView({ id }: { id: string }) {
   return (
     <div className={threadShell}>
       <ThreadHeader
-        avatar={<GroupAvatar name={page.group.name} />}
+        avatar={page.group.photoUrl ? <Avatar src={page.group.photoUrl} name={page.group.name} /> : <GroupAvatar name={page.group.name} />}
         title={page.group.name}
         subtitle={page.members.map((m) => (m.me ? 'You' : m.displayName.split(' ')[0])).join(', ')}
         onTitleClick={() => setInfo(true)}
@@ -236,7 +269,7 @@ function GroupThreadView({ id }: { id: string }) {
         {(olderMore ?? page.hasMore)
           ? <div className="flex justify-center py-1"><Button size="sm" variant="ghost" loading={loadingOlder} onClick={() => void loadOlder()}>Load earlier messages</Button></div>
           : <div className="flex flex-col items-center gap-1 pb-4 pt-6 text-center"><GroupAvatar name={page.group.name} big /><p className="mt-1 text-[16px] font-semibold text-ink">{page.group.name}</p><p className="text-[13px] text-ink-muted">{page.members.length} member{page.members.length === 1 ? '' : 's'}</p></div>}
-        <MessageList messages={shown} group />
+        <MessageList messages={shown} group mentionNames={mentionNames} {...acts.handlers} />
       </ThreadBody>
 
       {joined && !pending.length && !all.some((m) => m.mine) && (
@@ -244,7 +277,9 @@ function GroupThreadView({ id }: { id: string }) {
           <button type="button" onClick={() => void onSend(HELLO)} className="rounded-full border border-line bg-canvas px-3 py-1.5 text-[14px] font-medium text-ink hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand">{HELLO}</button>
         </div>
       )}
-      <Composer onSend={onSend} reason={null} desktop={desktop} />
+      <Composer onSend={onSend} reason={null} desktop={desktop} replyTo={acts.replyTo} onCancelReply={() => acts.setReplyTo(null)}
+        editing={acts.editing} onCancelEdit={() => acts.setEditing(null)} onSaveEdit={acts.saveEdit} mentionables={mentionables} />
+      {acts.ui}
       {info && <GroupInfoSheet id={id} thread={page} onClose={() => setInfo(false)} onChanged={refresh} onLeave={() => void leave()} onReport={(member) => { setInfo(false); setReporting({ member }); }} />}
       {reporting && <ReportSheet open onClose={() => setReporting(null)} itemType="group" itemId={id} title={reporting.member ? `Report ${reporting.member.displayName}` : 'Report group'}
         onSubmit={(reason, note) => InboxService.reportGroup(id, reason, note, reporting.member?.id)} />}
