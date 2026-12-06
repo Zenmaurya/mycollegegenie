@@ -7,6 +7,8 @@ import { UNREAD_KEY } from '../../hooks/useInboxBadge';
 import { composerState, mergeMessages, type ChatMessage } from '../../lib/inbox';
 import { Composer, Dock, MessageList, ThreadBody, ThreadHeader, threadShell, useChatScroll, useIsDesktop, usePendingSend } from '../../components/inbox/thread';
 import { InboxService, type Conversation } from '../../services/inboxService';
+import { useMessageActions } from '../../components/inbox/MessageActions';
+import { trackEvent } from '../../lib/monitoring';
 import { ReportSheet } from '../../components/communities/ReportSheet';
 import { Avatar } from '../../components/ui/Avatar';
 import { Button } from '../../components/ui/button';
@@ -38,6 +40,12 @@ function Conversation_({ id }: { id: string }) {
   const lastId = all[all.length - 1]?.id;
   const last = shown[shown.length - 1];
   const scroll = useChatScroll(shown[0]?.id, last?.id, !!last?.mine);
+  const acts = useMessageActions({
+    kind: 'dm', threadId: id, queryKey: ['inbox', 'messages', id], isAdmin: false, canWrite: role !== 'receiver' && !reason,
+    older, setOlder, setOlderMore, hasMore: olderMore ?? page?.hasMore ?? false, firstId: all[0]?.id,
+    loadPage: (before) => InboxService.messages(id, before), refetch: () => msgs.refetch(), box: scroll.box,
+    report: (m, why, note) => InboxService.reportConversation(id, why, note, m.id),
+  });
 
   useEffect(() => {
     if (!msgs.isSuccess) return;
@@ -46,9 +54,14 @@ function Conversation_({ id }: { id: string }) {
   }, [msgs.isSuccess, id, lastId, qc]); // a new last message (either side) can change the badge
 
   const refresh = () => { void msgs.refetch(); void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY }); void qc.invalidateQueries({ queryKey: UNREAD_KEY }); };
-  const send = useMutation({ mutationFn: (text: string) => InboxService.send(id, text) });
+  const send = useMutation({ mutationFn: ({ text, replyToId }: { text: string; replyToId?: string }) => InboxService.send(id, text, replyToId) });
   const onSend = (text: string) => runSend(text, async () => {
-    try { await send.mutateAsync(text); void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY }); await msgs.refetch(); return true; } catch (e) {
+    const replyToId = acts.replyTo?.id;
+    try {
+      await send.mutateAsync({ text, replyToId });
+      if (replyToId) { trackEvent('message_reply'); acts.setReplyTo(null); }
+      void qc.invalidateQueries({ queryKey: CONVERSATIONS_KEY }); await msgs.refetch(); return true;
+    } catch (e) {
       if ((e as { data?: { injected?: boolean } }).data?.injected) refresh(); // the filter added a notice to the thread
       toast.error(errText(e));
       return false;
@@ -129,7 +142,7 @@ function Conversation_({ id }: { id: string }) {
           </p>
         )}
         {shown.length === 0 && <p className="py-4 text-center text-[14px] text-ink-muted">No messages yet. Say hi 👋</p>}
-        <MessageList messages={shown} seenAt={page.seenAt} />
+        <MessageList messages={shown} seenAt={page.seenAt} {...acts.handlers} />
       </ThreadBody>
 
       {role === 'receiver' ? (
@@ -141,7 +154,9 @@ function Conversation_({ id }: { id: string }) {
             <Button className="flex-1" loading={run.isPending && run.variables === 'accept'} onClick={() => run.mutate('accept')}>Accept</Button>
           </div>
         </Dock>
-      ) : <Composer onSend={onSend} reason={reason} desktop={desktop} />}
+      ) : <Composer onSend={onSend} reason={reason} desktop={desktop} replyTo={acts.replyTo} onCancelReply={() => acts.setReplyTo(null)}
+          editing={acts.editing} onCancelEdit={() => acts.setEditing(null)} onSaveEdit={acts.saveEdit} />}
+      {acts.ui}
       {reporting && <ReportSheet open onClose={() => setReporting(false)} itemType="user" itemId="" title="Report user" onSubmit={(reason, note) => InboxService.reportConversation(id, reason, note)} />}
     </div>
   );
