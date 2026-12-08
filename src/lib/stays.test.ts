@@ -101,3 +101,20 @@ test('stayStatus: hidden wins, then approved', () => {
   assert.strictEqual(stayStatus({ isApproved: true, isHidden: false }), 'Live');
   assert.strictEqual(stayStatus({ isApproved: false, isHidden: false }), 'In review');
 });
+
+const mate = (): StayDraft => ({
+  ...emptyDraft(), listerType: 'student', type: 'roommate', title: 'Roommate wanted in Kamla Nagar', area: 'Kamla Nagar', genderFor: 'girls',
+  rooms: [{ sharing: 'double', rent: 6000, ac: false }], description: 'Second year, looking for a quiet roommate.', habits: ['Studious'], curfew: '10:00',
+});
+
+test('roommate draft needs no photos and sends only habits as rules', () => {
+  assert.strictEqual(stayProblem(mate()), null);
+  assert.deepStrictEqual(draftToPayload(mate()).rules, { habits: ['Studious'] });
+});
+
+test('roommate draft limits mirror the API', () => {
+  assert.ok(stayProblem({ ...mate(), listerType: 'owner' }));
+  assert.ok(stayProblem({ ...mate(), rooms: [{ sharing: 'single', rent: 6000, ac: false }] }));
+  assert.ok(stayProblem({ ...mate(), rooms: [...mate().rooms, { sharing: 'triple', rent: 5000, ac: false }] }));
+  assert.ok(stayProblem({ ...mate(), description: 'hi' }));
+});

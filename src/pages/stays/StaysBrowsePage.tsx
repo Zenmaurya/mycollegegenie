@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { MapPin, Plus } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { shouldLoadMore } from '../../lib/feed';
 import { formatRent, GENDER_LABEL, LISTER_LABEL, SHARING_LABEL, type Sharing, type StayType } from '../../lib/stays';
@@ -18,9 +18,9 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/skeleton';
 import { Button } from '../../components/ui/button';
 
-const GRID = 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3';
+const GRID = 'grid grid-cols-1 gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
 const BUDGETS = [5000, 8000, 10000, 15000];
-const TABS = [{ id: 'all', label: 'All' }, { id: 'pg', label: 'PG' }, { id: 'room', label: 'Room' }, { id: 'flat', label: 'Flat' }];
+const TABS = [{ id: 'all', label: 'All' }, { id: 'pg', label: 'PG' }, { id: 'room', label: 'Room' }, { id: 'flat', label: 'Flat' }, { id: 'roommate', label: 'Roommate' }];
 const inputCls = 'mt-1 min-h-11 w-full rounded-sm border border-line bg-surface px-3 text-[15px] text-ink focus-visible:outline-2 focus-visible:outline-brand';
 
 function Group({ label, children }: { label: string; children: ReactNode }) {
@@ -45,12 +45,15 @@ export function StaysBrowsePage() {
   const college = get('college'), collegeName = get('cn'), area = get('area');
   // URL values are untrusted: unknown enums and out-of-range budgets are ignored.
   const oneOf = (k: string, allowed: string[]) => (allowed.includes(get(k)) ? get(k) : '');
-  const type = oneOf('type', ['pg', 'room', 'flat']), gender = oneOf('gender', Object.keys(GENDER_LABEL));
+  const type = oneOf('type', ['pg', 'room', 'flat', 'roommate']), gender = oneOf('gender', Object.keys(GENDER_LABEL));
   const sharing = oneOf('sharing', Object.keys(SHARING_LABEL)), lister = oneOf('lister', Object.keys(LISTER_LABEL));
   const rentN = Number(get('maxRent'));
   const maxRent = Number.isFinite(rentN) && rentN >= 1000 && rentN <= 60000 ? String(Math.round(rentN)) : '';
   const meals = get('meals') === '1' ? '1' : '', ac = get('ac') === '1' ? '1' : '';
   const place = collegeName || area || (college ? 'this area' : '');
+  const mate = type === 'roommate';
+  const newHref = mate ? '/stays/new?type=roommate' : '/stays/new';
+  const newLabel = mate ? 'Post your room' : 'List your place';
 
   const set = useCallback((next: Record<string, string>) => {
     setParams((prev) => {
@@ -87,7 +90,7 @@ export function StaysBrowsePage() {
   const insight = useQuery({
     queryKey: ['stays-insight', college, area, insightType, insightSharing],
     queryFn: () => StaysService.insight({ college, area, type: insightType, sharing: insightSharing }),
-    enabled: !!(college || area),
+    enabled: !mate && !!(college || area),
   });
 
   const openRent = () => {
@@ -115,21 +118,21 @@ export function StaysBrowsePage() {
   if (lister) chips.push({ key: 'lister', label: LISTER_LABEL[lister as keyof typeof LISTER_LABEL] ?? lister });
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] space-y-4 px-3 pb-8 sm:px-4">
+    <div className="mx-auto w-full max-w-[1280px] space-y-4 px-3 pb-8 sm:px-4">
       <Helmet><title>PGs, rooms & flats near college | MyCollegeGenie</title></Helmet>
       <div className="sticky top-0 z-20 -mx-3 space-y-3 bg-canvas px-3 pb-2 pt-4 sm:-mx-4 sm:px-4">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-[22px] font-bold text-ink">Stays</h1>
-          <Link to="/stays/new" className="inline-flex min-h-11 items-center gap-1.5 rounded-sm bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-brand">
-            <Plus className="h-4 w-4" aria-hidden /> List your place
+          <h1 className="text-[22px] font-bold text-ink">{mate ? 'Find a roommate' : 'Stays'}</h1>
+          <Link to={newHref} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-brand">
+            <Plus className="h-4 w-4" aria-hidden /> {newLabel}
           </Link>
         </div>
         <button
           type="button" onClick={openPlace} aria-label="Search by college or area"
-          className="flex min-h-11 w-full items-center gap-2 rounded-full border border-line bg-surface px-4 text-left text-[15px] text-ink focus-visible:outline-2 focus-visible:outline-brand"
+          className="mx-auto flex min-h-14 w-full max-w-xl items-center justify-between gap-3 rounded-full border border-line bg-surface py-1.5 pl-6 pr-2 text-left text-[15px] text-ink shadow-card hover:shadow-float focus-visible:outline-2 focus-visible:outline-brand"
         >
-          <MapPin className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden />
-          <span className={place ? 'truncate text-ink' : 'truncate text-ink-muted'}>{place || 'Search a college or area'}</span>
+          <span className={place ? 'truncate font-semibold text-ink' : 'truncate text-ink-muted'}>{place || 'Search a college or area'}</span>
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white"><Search className="h-5 w-5" aria-hidden /></span>
         </button>
         <div className="scrollbar-hide -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:px-0" role="group" aria-label="Filters">
           <Chip selected={false} onToggle={() => setSheet('filters')}>Filters</Chip>
@@ -138,11 +141,11 @@ export function StaysBrowsePage() {
         <Tabs label="Type" items={TABS} value={type || 'all'} onChange={(id) => set({ type: id === 'all' ? '' : id })} />
       </div>
 
-      {((college && collegeName) || area) && <PriceInsight insight={insight.data} placeName={place} sharing={insightSharing} onAdd={openRent} />}
+      {!mate && ((college && collegeName) || area) && <PriceInsight insight={insight.data} placeName={place} sharing={insightSharing} onAdd={openRent} />}
 
       <div role="tabpanel" aria-labelledby={`tab-${type || 'all'}`} className="space-y-3">
-        <p className="text-[15px] font-semibold text-ink" aria-live="polite">{results.isSuccess ? `${total} ${total === 1 ? 'place' : 'places'}` : ''}</p>
-        {results.isPending && <div className={GRID}>{[0, 1, 2].map((i) => <Skeleton key={i} className="aspect-[4/3] w-full rounded-card" />)}</div>}
+        <p className="text-[15px] font-semibold text-ink" aria-live="polite">{results.isSuccess ? `${total} ${mate ? (total === 1 ? 'roommate post' : 'roommate posts') : total === 1 ? 'place' : 'places'}` : ''}</p>
+        {results.isPending && <div className={GRID}>{[0, 1, 2].map((i) => <Skeleton key={i} className="aspect-square w-full rounded-card" />)}</div>}
         {results.isError && !items.length && (
           <div className="rounded-card bg-surface p-6 text-center shadow-card">
             <p className="mb-3 text-[15px] text-ink">Couldn't load stays</p>
@@ -152,12 +155,12 @@ export function StaysBrowsePage() {
         {results.isSuccess && items.length === 0 && (
           <div className="rounded-card bg-surface shadow-card">
             <EmptyState
-              title={place ? `No listings near ${place} yet` : 'No listings yet'}
-              body="Know a good place? Help juniors find it, or tell us what you pay."
+              title={mate ? 'No roommate posts yet' : place ? `No listings near ${place} yet` : 'No listings yet'}
+              body={mate ? 'Have a room and want someone to share it? Post it here.' : 'Know a good place? Help juniors find it, or tell us what you pay.'}
               action={
                 <div className="flex flex-wrap justify-center gap-2">
-                  <Link to="/stays/new" className="inline-flex min-h-11 items-center rounded-sm bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-brand">List your place</Link>
-                  <Button variant="secondary" onClick={openRent}>What do you pay?</Button>
+                  <Link to={newHref} className="inline-flex min-h-11 items-center rounded-sm bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-brand">{newLabel}</Link>
+                  {!mate && <Button variant="secondary" onClick={openRent}>What do you pay?</Button>}
                 </div>
               }
             />
@@ -185,13 +188,13 @@ export function StaysBrowsePage() {
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
           <Group label="For">{(Object.keys(GENDER_LABEL) as (keyof typeof GENDER_LABEL)[]).map((g) => <Fragment key={g}><Chip selected={gender === g} onToggle={() => toggle('gender', g)}>{GENDER_LABEL[g]}</Chip></Fragment>)}</Group>
           <Group label="Budget (per month)">{BUDGETS.map((b) => <Fragment key={b}><Chip selected={maxRent === String(b)} onToggle={() => toggle('maxRent', String(b))}>{`Up to ${formatRent(b)}`}</Chip></Fragment>)}</Group>
-          <Group label="Sharing">{(Object.keys(SHARING_LABEL) as Sharing[]).map((s) => <Fragment key={s}><Chip selected={sharing === s} onToggle={() => toggle('sharing', s)}>{SHARING_LABEL[s]}</Chip></Fragment>)}</Group>
+          <Group label="Sharing">{(Object.keys(SHARING_LABEL) as Sharing[]).filter((s) => !mate || s !== 'single').map((s) => <Fragment key={s}><Chip selected={sharing === s} onToggle={() => toggle('sharing', s)}>{SHARING_LABEL[s]}</Chip></Fragment>)}</Group>
           <Group label="Extras">
             <Chip selected={!!meals} onToggle={() => toggle('meals', '1')}>Meals included</Chip>
             <Chip selected={!!ac} onToggle={() => toggle('ac', '1')}>AC</Chip>
           </Group>
           <Group label="Listed by">{(Object.keys(LISTER_LABEL) as (keyof typeof LISTER_LABEL)[]).map((l) => <Fragment key={l}><Chip selected={lister === l} onToggle={() => toggle('lister', l)}>{LISTER_LABEL[l]}</Chip></Fragment>)}</Group>
-          <Button onClick={() => setSheet(null)}>Show {results.isSuccess ? total : ''} places</Button>
+          <Button onClick={() => setSheet(null)}>Show {results.isSuccess ? total : ''} results</Button>
         </div>
       </Sheet>
 

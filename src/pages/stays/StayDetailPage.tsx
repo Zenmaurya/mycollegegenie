@@ -6,7 +6,7 @@ import { Helmet } from 'react-helmet-async';
 import { Flag, MessageCircle, Pencil, Phone, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
-import { badgeLabel, cheapestRoom, formatRent, GENDER_LABEL, LISTER_LABEL, SHARING_LABEL, TYPE_LABEL, type Stay } from '../../lib/stays';
+import { badgeLabel, cheapestRoom, formatRent, GENDER_LABEL, LISTER_LABEL, SHARING_LABEL, stayHeading, type Stay } from '../../lib/stays';
 import { StaysService } from '../../services/staysService';
 import { PriceInsight } from '../../components/stays/PriceInsight';
 import { RentReportSheet } from '../../components/stays/RentReportSheet';
@@ -26,9 +26,21 @@ const card = 'space-y-2 rounded-card bg-surface p-4 shadow-card';
 
 function Gallery({ photos, title }: { photos: string[]; title: string }) {
   const [i, setI] = useState(0);
-  if (!photos.length) return <div className="aspect-[4/3] w-full rounded-card bg-canvas" />;
+  if (!photos.length) return null;
+  const shown = photos.slice(0, 5);
   return (
-    <div className="relative">
+    <>
+    {/* wide screens: one large photo with four beside it */}
+    <ul className={`hidden h-[420px] gap-2 overflow-hidden rounded-card md:grid ${shown.length >= 5 ? 'grid-cols-4 grid-rows-2' : shown.length >= 3 ? 'grid-cols-3 grid-rows-2' : 'grid-cols-1'}`} aria-label="Photos">
+      {shown.slice(0, shown.length >= 5 ? 5 : shown.length >= 3 ? 3 : 1).map((p, n) => (
+        <li key={p} className={`min-h-0 bg-surface ${n === 0 && shown.length >= 3 ? 'col-span-2 row-span-2' : ''}`}>
+          <a href={p} target="_blank" rel="noopener noreferrer" className="block h-full">
+            <img src={p} alt={`${title}, photo ${n + 1} of ${photos.length}`} className="h-full w-full object-cover hover:brightness-95" />
+          </a>
+        </li>
+      ))}
+    </ul>
+    <div className="relative md:hidden">
       <ul
         className="scrollbar-hide flex snap-x snap-mandatory overflow-x-auto rounded-card" aria-label="Photos"
         onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
@@ -41,6 +53,7 @@ function Gallery({ photos, title }: { photos: string[]; title: string }) {
       </ul>
       {photos.length > 1 && <span className="absolute bottom-2 right-2 rounded-full bg-ink/70 px-2 py-0.5 text-[12px] font-semibold text-white" aria-hidden>{i + 1}/{photos.length}</span>}
     </div>
+    </>
   );
 }
 
@@ -67,12 +80,14 @@ export function StayDetailPage() {
   }
 
   const room = cheapestRoom(stay.rooms);
+  const mate = stay.type === 'roommate';
+  const habits = mate && Array.isArray(stay.rules.habits) ? (stay.rules.habits as string[]) : [];
   const label = badgeLabel(stay.badge);
   const place = stay.collegeName || stay.area;
   const isMine = !!user && user.id === stay.listerId;
-  const facts = [GENDER_LABEL[stay.genderFor], stay.collegeName && `Near ${stay.collegeName}`, stay.area, stay.meals && 'Meals included'].filter(Boolean).join(' · ');
+  const facts = [mate ? `Looking for: ${GENDER_LABEL[stay.genderFor]}` : GENDER_LABEL[stay.genderFor], stay.collegeName && `Near ${stay.collegeName}`, stay.area, stay.meals && 'Meals included'].filter(Boolean).join(' · ');
   const safety = stay.amenities.filter((a) => SAFETY.some((s) => a.toLowerCase().includes(s)));
-  const rules = Object.entries(stay.rules).filter(([, v]) => v !== '' && v != null);
+  const rules = Object.entries(stay.rules).filter(([k, v]) => k !== 'habits' && v !== '' && v != null);
 
   const share = async () => {
     const url = `${window.location.origin}/stays/${stay.id}`;
@@ -100,25 +115,32 @@ export function StayDetailPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-4 pb-40 md:pb-4">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-4 pb-40 md:pb-4">
       <Helmet><title>{`${stay.title} | MyCollegeGenie`}</title></Helmet>
       {isMine && (stay.isHidden || !stay.isApproved) && (
         <p role="status" className="rounded-sm border border-line bg-surface p-3 text-[15px] font-semibold text-ink">{stay.isHidden ? 'Hidden by moderators' : 'In review — not public yet'}</p>
       )}
       <header className="space-y-1">
-        <p className="text-[13px] text-ink-muted">{TYPE_LABEL[stay.type]} in {stay.area}</p>
+        <p className="text-[13px] text-ink-muted">{stayHeading(stay)}</p>
         <h1 className="text-[22px] font-bold leading-tight text-ink">{stay.title}</h1>
         <p className="text-[13px] text-ink-muted">{facts}</p>
       </header>
 
-      <div className="grid gap-6 md:grid-cols-[1fr_320px]">
+      <Gallery photos={stay.photos} title={stay.title} />
+
+      <div className="grid gap-6 md:grid-cols-[1fr_340px] md:gap-12">
         <div className="min-w-0 space-y-6">
-          <Gallery photos={stay.photos} title={stay.title} />
+          {habits.length > 0 && (
+            <section aria-label="Habits" className="space-y-2">
+              <h2 className="text-[17px] font-bold text-ink">Habits</h2>
+              <ul className="flex flex-wrap gap-2">{habits.map((h) => <li key={h}><Badge>{h}</Badge></li>)}</ul>
+            </section>
+          )}
           {stay.description && <p className="whitespace-pre-line text-[15px] text-ink">{stay.description}</p>}
 
           {stay.rooms.length === 0 ? <p className="text-[15px] text-ink-muted">Ask the lister for rent</p> : (
           <section aria-label="Rooms and rent" className="space-y-2">
-            <h2 className="text-[17px] font-bold text-ink">Rooms & rent</h2>
+            <h2 className="text-[17px] font-bold text-ink">{mate ? 'Your share' : 'Rooms & rent'}</h2>
             <table className="w-full rounded-card bg-surface text-left text-[15px] shadow-card">
               <thead><tr className="text-[13px] text-ink-muted"><th className="p-3 font-semibold">Sharing</th><th className="p-3 font-semibold">AC</th><th className="p-3 text-right font-semibold">Rent / month</th></tr></thead>
               <tbody>
@@ -167,7 +189,8 @@ export function StayDetailPage() {
         <aside className="space-y-4 md:sticky md:top-20 md:self-start">
           <div className={card}>
             <p className="text-[22px] font-bold text-ink">{room ? formatRent(room.rent) : 'Ask for rent'} <span className="text-[13px] font-normal text-ink-muted">/ month</span></p>
-            {room && <p className="text-[13px] text-ink-muted">{SHARING_LABEL[room.sharing]} sharing, cheapest option</p>}
+            {room && <p className="text-[13px] text-ink-muted">{SHARING_LABEL[room.sharing]} sharing, {mate ? 'your share' : 'cheapest option'}</p>}
+            {mate && <p className="text-[13px] text-ink-muted">Stay safe: meet in a public place first and never pay before you see the room.</p>}
             {label && <Badge tone={stay.badge === 'above' ? 'neutral' : 'success'}>{label}</Badge>}
             <div className="hidden gap-2 md:flex">{contact}</div>
             <div className="flex flex-wrap gap-2 border-t border-line pt-3">
@@ -182,7 +205,14 @@ export function StayDetailPage() {
             <Badge tone={stay.listerType === 'broker' ? 'neutral' : 'brand'}>{LISTER_LABEL[stay.lister?.listerType ?? stay.listerType]}</Badge>
           </div>
 
-          {room && (
+          {!mate && !isMine && (
+            <div className={card}>
+              <p className="text-[15px] font-semibold text-ink">Already staying here?</p>
+              <Link to={`/stays/new?type=roommate&area=${encodeURIComponent(stay.area)}`} className="font-semibold text-brand hover:underline">Find a roommate to split the rent</Link>
+            </div>
+          )}
+
+          {room && !mate && (
             <PriceInsight insight={stay.insight} placeName={place} sharing={room.sharing} onAdd={needLogin(() => setSheet('rent'))} />
           )}
         </aside>
@@ -193,11 +223,11 @@ export function StayDetailPage() {
           {contact}
         </div>, document.body)}
 
-      {sheet === 'report' && <Fragment key={stay.id}><ReportSheet open onClose={() => setSheet(null)} itemType="stay" itemId={stay.id} title="Report this place" /></Fragment>}
+      {sheet === 'report' && <Fragment key={stay.id}><ReportSheet open onClose={() => setSheet(null)} itemType="stay" itemId={stay.id} title={mate ? 'Report this post' : 'Report this place'} /></Fragment>}
       {sheet === 'rent' && room && (
         <RentReportSheet
           onClose={() => setSheet(null)}
-          initial={{ college: stay.collegeId ? { id: stay.collegeId, name: stay.collegeName } : undefined, area: stay.collegeId ? '' : stay.area, type: stay.type, sharing: room.sharing }}
+          initial={{ college: stay.collegeId ? { id: stay.collegeId, name: stay.collegeName } : undefined, area: stay.collegeId ? '' : stay.area, type: stay.type === 'roommate' ? 'pg' : stay.type, sharing: room.sharing }}
         />
       )}
     </div>
