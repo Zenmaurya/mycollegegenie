@@ -27,6 +27,8 @@ export interface Stay {
   area: string; genderFor: Gender; rooms: Room[]; deposit: number | null; meals: boolean; amenities: string[];
   rules: Record<string, unknown>; photos: string[]; description: string; availableFrom: string; createdAt: string;
   minRent: number | null; badge: Badge | null; isApproved: boolean; isHidden: boolean;
+  /** Approximate map pin set by the lister; null when none. */
+  lat: number | null; lng: number | null;
   /** ISO timestamp; the admin approve call echoes it so a stay edited after review is not approved by mistake. */
   updatedAt: string;
   /** Detail only. phone is '' unless the API sent it (opted in + logged in). */
@@ -61,6 +63,8 @@ export function mapStay(raw: any): Stay {
     updatedAt: raw.updated_at || '',
     minRent: raw.min_rent == null ? cheapestRoom(rooms)?.rent ?? null : Number(raw.min_rent),
     isApproved: Boolean(raw.is_approved),
+    lat: raw.lat == null ? null : Number(raw.lat),
+    lng: raw.lng == null ? null : Number(raw.lng),
     isHidden: Boolean(raw.is_hidden),
     badge: raw.badge === 'great' || raw.badge === 'fair' || raw.badge === 'above' ? raw.badge : null,
     phone: raw.phone || '',
@@ -91,12 +95,12 @@ export const MAX_PHOTOS = 10;
 export interface StayDraft {
   listerType: ListerType | ''; type: StayType | ''; title: string; collegeId: string; collegeName: string; area: string; genderFor: Gender | '';
   rooms: Room[]; deposit: string; meals: boolean; availableFrom: string; amenities: string[];
-  curfew: string; guestsAllowed: boolean; nonVeg: boolean; photos: string[]; description: string; phone: string; phoneVisible: boolean; habits: string[];
+  curfew: string; guestsAllowed: boolean; nonVeg: boolean; photos: string[]; description: string; phone: string; phoneVisible: boolean; habits: string[]; lat: number | null; lng: number | null;
 }
 
 export const emptyDraft = (): StayDraft => ({
   listerType: '', type: '', title: '', collegeId: '', collegeName: '', area: '', genderFor: '', rooms: [], deposit: '', meals: false, availableFrom: '',
-  amenities: [], curfew: '', guestsAllowed: true, nonVeg: true, photos: [], description: '', phone: '', phoneVisible: true, habits: [],
+  amenities: [], curfew: '', guestsAllowed: true, nonVeg: true, photos: [], description: '', phone: '', phoneVisible: true, habits: [], lat: null, lng: null,
 });
 
 const isRent = (n: number) => Number.isInteger(n) && n >= 1000 && n <= 60000;
@@ -139,6 +143,8 @@ export function draftToPayload(d: StayDraft) {
     rules: d.type === 'roommate' ? { habits: d.habits }
       : { ...(d.curfew ? { curfew: d.curfew } : {}), guests_allowed: d.guestsAllowed, non_veg: d.nonVeg },
     photos: d.photos, description: d.description.trim() || null, phone: d.phone || null, phone_visible: !!d.phone && d.phoneVisible, available_from: d.availableFrom || null,
+    // roommate posts never carry a pin (the API drops it too)
+    lat: d.type === 'roommate' ? null : d.lat, lng: d.type === 'roommate' ? null : d.lng,
   };
 }
 
@@ -146,5 +152,5 @@ export const stayToDraft = (s: Stay): StayDraft => ({
   listerType: s.listerType, type: s.type, title: s.title, collegeId: s.collegeId ?? '', collegeName: s.collegeName, area: s.area, genderFor: s.genderFor,
   rooms: s.rooms, deposit: s.deposit == null ? '' : String(s.deposit), meals: s.meals, availableFrom: s.availableFrom, amenities: s.amenities,
   curfew: typeof s.rules.curfew === 'string' ? s.rules.curfew : '', guestsAllowed: s.rules.guests_allowed !== false, nonVeg: s.rules.non_veg !== false,
-  photos: s.photos, description: s.description, phone: s.phone, phoneVisible: s.phoneVisible, habits: Array.isArray(s.rules.habits) ? (s.rules.habits as string[]) : [],
+  photos: s.photos, description: s.description, phone: s.phone, phoneVisible: s.phoneVisible, habits: Array.isArray(s.rules.habits) ? (s.rules.habits as string[]) : [], lat: s.lat, lng: s.lng,
 });

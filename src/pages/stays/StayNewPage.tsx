@@ -12,6 +12,7 @@ import {
 } from '../../lib/stays';
 import { StaysService } from '../../services/staysService';
 import { StayCard } from '../../components/stays/StayCard';
+import { LocationPicker } from '../../components/stays/LocationPicker';
 import { CollegePicker, type CollegeValue } from '../../components/onboarding/CollegePicker';
 import { Chip } from '../../components/ui/Chip';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -133,6 +134,7 @@ function Wizard({ initial, editId }: { initial: StayDraft; editId?: string }) {
         <input id="stay-area" value={d.area} maxLength={120} onChange={(e) => set({ area: e.target.value })} placeholder="e.g. Kamla Nagar" className={inputCls} />
         <p className="mt-1 text-[13px] text-ink-muted">Area only. Please don't enter an exact address.</p>
       </div>
+      {!mate && <LocationPicker area={d.area} lat={d.lat} lng={d.lng} onChange={(lat, lng) => set({ lat, lng })} />}
       <Group label="For">{(Object.keys(GENDER_LABEL) as Gender[]).map((g) => <Fragment key={g}><Chip selected={d.genderFor === g} onToggle={() => set({ genderFor: g })}>{GENDER_LABEL[g]}</Chip></Fragment>)}</Group>
     </div>,
 

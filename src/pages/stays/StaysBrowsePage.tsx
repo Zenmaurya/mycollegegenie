@@ -2,12 +2,13 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { Plus, Search } from 'lucide-react';
+import { List, Map as MapIcon, Plus, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { shouldLoadMore } from '../../lib/feed';
 import { formatRent, GENDER_LABEL, LISTER_LABEL, SHARING_LABEL, type Sharing, type StayType } from '../../lib/stays';
 import { StaysService, type StayFilters } from '../../services/staysService';
 import { StayCard } from '../../components/stays/StayCard';
+import { StaysMap } from '../../components/stays/StaysMap';
 import { PriceInsight } from '../../components/stays/PriceInsight';
 import { RentReportSheet } from '../../components/stays/RentReportSheet';
 import { CollegePicker, type CollegeValue } from '../../components/onboarding/CollegePicker';
@@ -18,10 +19,23 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/skeleton';
 import { Button } from '../../components/ui/button';
 
-const GRID = 'grid grid-cols-1 gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+const GRID = 'grid grid-cols-1 gap-x-4 gap-y-7 sm:grid-cols-2 2xl:grid-cols-3';
 const BUDGETS = [5000, 8000, 10000, 15000];
 const TABS = [{ id: 'all', label: 'All' }, { id: 'pg', label: 'PG' }, { id: 'room', label: 'Room' }, { id: 'flat', label: 'Flat' }, { id: 'roommate', label: 'Roommate' }];
 const inputCls = 'mt-1 min-h-11 w-full rounded-sm border border-line bg-surface px-3 text-[15px] text-ink focus-visible:outline-2 focus-visible:outline-brand';
+
+// lg and up shows list and map side by side; matches Tailwind's lg breakpoint
+const WIDE = '(min-width: 1024px)';
+function useWide() {
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const m = window.matchMedia(WIDE);
+    const f = () => setWide(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return wide;
+}
 
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -40,6 +54,9 @@ export function StaysBrowsePage() {
   const [sheet, setSheet] = useState<'place' | 'filters' | 'rent' | null>(null);
   const [pickedCollege, setPickedCollege] = useState<CollegeValue>(null);
   const [areaInput, setAreaInput] = useState('');
+  const [view, setView] = useState<'list' | 'map'>('list'); // phones show one at a time; wide screens show both
+  const [activeId, setActiveId] = useState('');
+  const wide = useWide();
 
   const get = (k: string) => params.get(k) ?? '';
   const college = get('college'), collegeName = get('cn'), area = get('area');
@@ -118,7 +135,7 @@ export function StaysBrowsePage() {
   if (lister) chips.push({ key: 'lister', label: LISTER_LABEL[lister as keyof typeof LISTER_LABEL] ?? lister });
 
   return (
-    <div className="mx-auto w-full max-w-[1280px] space-y-4 px-3 pb-8 sm:px-4">
+    <div className="mx-auto w-full max-w-[1600px] space-y-4 px-3 pb-8 sm:px-4">
       <Helmet><title>PGs, rooms & flats near college | MyCollegeGenie</title></Helmet>
       <div className="sticky top-0 z-20 -mx-3 space-y-3 bg-canvas px-3 pb-2 pt-4 sm:-mx-4 sm:px-4">
         <div className="flex items-center justify-between gap-3">
@@ -143,7 +160,8 @@ export function StaysBrowsePage() {
 
       {!mate && ((college && collegeName) || area) && <PriceInsight insight={insight.data} placeName={place} sharing={insightSharing} onAdd={openRent} />}
 
-      <div role="tabpanel" aria-labelledby={`tab-${type || 'all'}`} className="space-y-3">
+      <div className={mate ? '' : 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-6'}>
+      <div role="tabpanel" aria-labelledby={`tab-${type || 'all'}`} className={`space-y-3 ${!mate && view === 'map' ? 'hidden lg:block' : ''}`}>
         <p className="text-[15px] font-semibold text-ink" aria-live="polite">{results.isSuccess ? `${total} ${mate ? (total === 1 ? 'roommate post' : 'roommate posts') : total === 1 ? 'place' : 'places'}` : ''}</p>
         {results.isPending && <div className={GRID}>{[0, 1, 2].map((i) => <Skeleton key={i} className="aspect-square w-full rounded-card" />)}</div>}
         {results.isError && !items.length && (
@@ -166,11 +184,25 @@ export function StaysBrowsePage() {
             />
           </div>
         )}
-        {items.length > 0 && <ul className={GRID}>{items.map((s) => <li key={s.id}><StayCard stay={s} /></li>)}</ul>}
+        {items.length > 0 && <ul className={GRID}>{items.map((s) => (
+          <li key={s.id} onMouseEnter={() => setActiveId(s.id)} onMouseLeave={() => setActiveId('')} onFocus={() => setActiveId(s.id)} onBlur={() => setActiveId('')}><StayCard stay={s} /></li>
+        ))}</ul>}
         <div ref={sentinel} aria-hidden className="h-1" />
         {isFetchingNextPage && <Skeleton className="h-40 w-full rounded-card" />}
         {isError && items.length > 0 && <Button variant="secondary" className="mx-auto flex" onClick={() => void fetchNextPage()}>Couldn't load more. Retry</Button>}
       </div>
+      {!mate && (wide || view === 'map') && (
+        <div className="h-[calc(100dvh-17rem)] lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)]">
+          <StaysMap stays={items} activeId={activeId} onOpen={(id) => navigate(`/stays/${id}`)} />
+        </div>
+      )}
+      </div>
+      {!mate && (
+        <button type="button" onClick={() => setView(view === 'map' ? 'list' : 'map')}
+          className="fixed bottom-24 left-1/2 z-30 inline-flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-semibold text-canvas shadow-float focus-visible:outline-2 focus-visible:outline-brand lg:hidden">
+          {view === 'map' ? <><List className="h-5 w-5" aria-hidden /> Show list</> : <><MapIcon className="h-5 w-5" aria-hidden /> Show map</>}
+        </button>
+      )}
 
       <Sheet open={sheet === 'place'} onClose={() => setSheet(null)} title="Where?">
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
