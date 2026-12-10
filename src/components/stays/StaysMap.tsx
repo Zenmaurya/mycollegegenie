@@ -23,6 +23,22 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
   return node;
 }
 
+/** "Where you'll be": a circle, never an exact dot, so a lister's door is not given away. */
+export function StayAreaMap({ stay }: { stay: Stay }) {
+  const box = useRef<HTMLDivElement>(null);
+  const pin = pinFor(stay);
+  const lat = pin?.lat, lng = pin?.lng, approx = pin?.approx;
+  useEffect(() => {
+    if (lat == null || lng == null || !box.current) return;
+    const m = L.map(box.current, { scrollWheelZoom: false }).setView([lat, lng], approx ? 14 : 15);
+    addTiles(m);
+    L.circle([lat, lng], { radius: approx ? 900 : 350, color: '#E31C79', weight: 2, fillColor: '#E31C79', fillOpacity: 0.15 }).addTo(m);
+    return () => { m.remove(); };
+  }, [lat, lng, approx]);
+  if (!pin) return null;
+  return <div ref={box} className="relative z-0 h-72 w-full overflow-hidden rounded-card md:h-96" aria-label={`Map of ${stay.area || 'the area'}`} />;
+}
+
 export function StaysMap({ stays, activeId, onOpen }: { stays: Stay[]; activeId: string; onOpen: (id: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);

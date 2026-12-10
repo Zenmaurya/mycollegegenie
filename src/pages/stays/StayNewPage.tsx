@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { X } from 'lucide-react';
+import { Briefcase, Building2, CircleCheck, DoorOpen, GraduationCap, House, Images, KeyRound, Users, X, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { compressImage, isSupportedImageType } from '../../lib/compressImage';
@@ -36,6 +36,32 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
       <legend className="mb-1 text-[13px] font-semibold text-ink">{label}</legend>
       <div className="flex flex-wrap gap-2">{children}</div>
     </fieldset>
+  );
+}
+
+const LISTER_ICON: Record<ListerType, LucideIcon> = { student: GraduationCap, owner: KeyRound, broker: Briefcase };
+const LISTER_HINT: Record<ListerType, string> = { student: 'I live there or just moved out', owner: 'It is my house or PG', broker: 'I find tenants for owners' };
+const TYPE_ICON: Record<StayType, LucideIcon> = { pg: Building2, room: DoorOpen, flat: House, roommate: Users };
+const TYPE_HINT: Record<StayType, string> = { pg: 'Beds with meals and a warden', room: 'A room in a family home', flat: 'A whole flat to share', roommate: 'I have a room and need a flatmate' };
+// Airbnb-style: each step asks one plain question
+const STEP_TITLE = (mate: boolean) => [
+  'Who is listing?',
+  mate ? 'Where is your room?' : 'Which of these best describes your place?',
+  mate ? 'What will your roommate pay?' : 'Rooms and rent',
+  mate ? 'Tell people about you' : 'What does your place offer?',
+  mate ? 'Add some photos of the room' : 'Add some photos of your place',
+  'How should students reach you?',
+  'Check it and publish',
+];
+
+/** Big selectable card with an icon, like Airbnb's "describe your place" step. */
+function Tile({ icon: Icon, label, hint, selected, onSelect }: { icon: LucideIcon; label: string; hint: string; selected: boolean; onSelect: () => void }) {
+  return (
+    <button type="button" aria-pressed={selected} onClick={onSelect}
+      className={`flex min-h-24 w-full flex-col items-start gap-2 rounded-card border p-4 text-left transition focus-visible:outline-2 focus-visible:outline-brand active:scale-[.98] motion-reduce:transform-none ${selected ? 'border-ink bg-canvas shadow-[0_0_0_1px_var(--color-ink)]' : 'border-line bg-surface hover:border-ink'}`}>
+      <Icon className="h-8 w-8 text-ink" strokeWidth={1.5} aria-hidden />
+      <span><span className="block text-[16px] font-semibold text-ink">{label}</span><span className="block text-[13px] text-ink-muted">{hint}</span></span>
+    </button>
   );
 }
 
@@ -103,23 +129,28 @@ function Wizard({ initial, editId }: { initial: StayDraft; editId?: string }) {
 
   if (done) {
     return (
-      <div className="mx-auto max-w-xl space-y-4 p-4 text-center">
-        <h1 className="text-[22px] font-bold text-ink">Goes live after a quick check</h1>
-        <p className="text-[15px] text-ink-muted">Others can see it once it's approved.</p>
-        <Button onClick={() => navigate('/settings?tab=uploads')}>See my listings</Button>
-        <div><Link to="/stays" className="font-semibold text-brand hover:underline">Browse stays</Link></div>
+      <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-6 py-16 text-center">
+        <CircleCheck className="h-14 w-14 text-brand" strokeWidth={1.5} aria-hidden />
+        <h1 className="text-[26px] font-semibold text-ink">{mate ? 'Your post is in' : 'Your place is in'}</h1>
+        <p className="text-[15px] text-ink-muted">We give every listing a quick check. Students can see it once it is approved.</p>
+        <Button size="lg" className="w-full" onClick={() => navigate('/settings?tab=uploads')}>See my listings</Button>
+        <Link to="/stays" className="min-h-11 text-[15px] font-semibold text-ink underline underline-offset-2">Browse stays</Link>
       </div>
     );
   }
 
   const body: ReactNode[] = [
-    <Group label="I am listing as">
-      {(Object.keys(LISTER_LABEL) as ListerType[]).map((t) => <Fragment key={t}><Chip selected={d.listerType === t} onToggle={() => set({ listerType: t })}>{t === 'student' ? 'Student living there' : LISTER_LABEL[t]}</Chip></Fragment>)}
-      {d.listerType === 'broker' && <p className="w-full text-[13px] text-ink-muted">Brokers are allowed, and your listing will carry a Broker badge.</p>}
-    </Group>,
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="I am listing as">
+        {(Object.keys(LISTER_LABEL) as ListerType[]).map((t) => <Fragment key={t}><Tile icon={LISTER_ICON[t]} label={t === 'student' ? 'A student' : `The ${LISTER_LABEL[t].toLowerCase()}`} hint={LISTER_HINT[t]} selected={d.listerType === t} onSelect={() => set({ listerType: t })} /></Fragment>)}
+      </div>
+      {d.listerType === 'broker' && <p className="text-[14px] text-ink-muted">Brokers are allowed, and your listing will carry a Broker badge.</p>}
+    </div>,
 
-    <div className="space-y-4">
-      <Group label="Type">{(Object.keys(TYPE_LABEL) as StayType[]).map((t) => <Fragment key={t}><Chip selected={d.type === t} onToggle={() => setType(t)}>{TYPE_LABEL[t]}</Chip></Fragment>)}</Group>
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3" role="group" aria-label="Type">
+        {(Object.keys(TYPE_LABEL) as StayType[]).map((t) => <Fragment key={t}><Tile icon={TYPE_ICON[t]} label={TYPE_LABEL[t]} hint={TYPE_HINT[t]} selected={d.type === t} onSelect={() => setType(t)} /></Fragment>)}
+      </div>
       <div>
         <label htmlFor="stay-title" className="block text-[13px] font-semibold text-ink">Title</label>
         <input id="stay-title" value={d.title} maxLength={120} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. Sunny PG for girls near Hansraj" className={inputCls} />
@@ -184,19 +215,28 @@ function Wizard({ initial, editId }: { initial: StayDraft; editId?: string }) {
       </div>
     </div>,
 
-    <div className="space-y-3">
-      <p className="text-[13px] text-ink-muted">{mate ? `Photos of the room are optional, up to ${MAX_PHOTOS}` : `Add 3 to ${MAX_PHOTOS} photos`} ({d.photos.length} added).</p>
-      <ul className="grid grid-cols-3 gap-2">
+    <div className="space-y-4">
+      <p className="text-[15px] text-ink-muted">{mate ? `Photos of the room are optional, up to ${MAX_PHOTOS}.` : `You need 3 to ${MAX_PHOTOS} photos. Bright, tidy rooms get more messages.`} {d.photos.length} added.</p>
+      {d.photos.length < MAX_PHOTOS && (
+        <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!uploading) void addPhotos(e.dataTransfer.files); }}
+          className="flex flex-col items-center gap-3 rounded-card border border-dashed border-ink-muted px-6 py-10 text-center">
+          <Images className="h-12 w-12 text-ink" strokeWidth={1.25} aria-hidden />
+          <p className="text-[18px] font-semibold text-ink">Drag your photos here</p>
+          <p className="text-[14px] text-ink-muted">JPG, PNG or WebP</p>
+          <Button variant="secondary" loading={uploading} onClick={() => fileRef.current?.click()}>Add photos</Button>
+        </div>
+      )}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {d.photos.map((p, i) => (
-          <li key={p} className="relative aspect-square overflow-hidden rounded-sm bg-canvas">
+          <li key={p} className={`relative overflow-hidden rounded-card bg-canvas ${i === 0 ? 'col-span-2 aspect-[3/2] sm:col-span-3' : 'aspect-square'}`}>
             <img src={p} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
+            {i === 0 && <span className="absolute left-3 top-3 rounded-sm px-2.5 py-1 text-[13px] font-semibold shadow-card" style={{ background: '#fff', color: '#222' }}>Cover photo</span>}
             <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => set({ photos: d.photos.filter((x) => x !== p) })}
-              className="absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center bg-ink/60 text-white focus-visible:outline-2 focus-visible:outline-brand"><X className="h-5 w-5" aria-hidden /></button>
+              className="absolute right-2 top-2 inline-flex h-11 w-11 items-center justify-center rounded-full shadow-card focus-visible:outline-2 focus-visible:outline-brand" style={{ background: 'rgba(255,255,255,.92)', color: '#222' }}><X className="h-5 w-5" aria-hidden /></button>
           </li>
         ))}
       </ul>
       <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => void addPhotos(e.target.files)} />
-      <Button variant="secondary" loading={uploading} disabled={d.photos.length >= MAX_PHOTOS} onClick={() => fileRef.current?.click()}>Add photos</Button>
     </div>,
 
     <div className="space-y-3">
@@ -217,23 +257,34 @@ function Wizard({ initial, editId }: { initial: StayDraft; editId?: string }) {
     </div>,
   ];
 
+  const pct = ((step + 1) / WIZARD_STEPS.length) * 100;
   return (
-    <div className="mx-auto max-w-xl space-y-4 p-4">
+    <div className="mx-auto w-full max-w-2xl px-5 pb-48 pt-4 md:pb-32">
       <Helmet><title>{`${heading} | MyCollegeGenie`}</title></Helmet>
-      <h1 className="text-[22px] font-bold text-ink">{heading}</h1>
-      <div>
-        <p className="text-[13px] font-semibold text-ink-muted">Step {step + 1} of {WIZARD_STEPS.length}: {WIZARD_STEPS[step]}</p>
-        <div className="mt-1 h-1 rounded-full bg-canvas" role="progressbar" aria-valuemin={1} aria-valuemax={WIZARD_STEPS.length} aria-valuenow={step + 1} aria-label="Progress">
-          <div className="h-1 rounded-full bg-brand" style={{ width: `${((step + 1) / WIZARD_STEPS.length) * 100}%` }} />
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[14px] font-semibold text-ink-muted">{heading} · Step {step + 1} of {WIZARD_STEPS.length}</p>
+        <Link to={editId ? `/stays/${editId}` : '/stays'} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-[14px] font-semibold text-ink hover:border-ink focus-visible:outline-2 focus-visible:outline-brand">{editId ? 'Exit' : 'Save & exit'}</Link>
       </div>
+      <h1 className="pb-2 pt-6 text-[26px] font-semibold leading-tight text-ink md:text-[32px]">{STEP_TITLE(mate)[step]}</h1>
+      <p className="pb-6 text-[15px] text-ink-muted">{WIZARD_STEPS[step]}</p>
       {body[step]}
-      {problem && step !== LAST && <p role="status" className="text-[13px] text-ink-muted">{problem}</p>}
-      <div className="flex gap-2">
-        {step > 0 && <Button variant="secondary" onClick={() => setStep(step - 1)}>Back</Button>}
-        {step < LAST
-          ? <Button className="flex-1" disabled={!!problem || uploading} onClick={() => setStep(step + 1)}>Next</Button>
-          : <Button className="flex-1" loading={busy} onClick={() => void publish()}>{editId ? 'Save changes' : 'Publish'}</Button>}
+
+      <div className="fixed inset-x-0 bottom-16 z-40 bg-canvas md:bottom-0">
+        <div className="h-1.5 bg-line" role="progressbar" aria-valuemin={1} aria-valuemax={WIZARD_STEPS.length} aria-valuenow={step + 1} aria-label="Progress">
+          <div className="h-full bg-ink transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+        </div>
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-5 py-3">
+          {step > 0
+            ? <button type="button" onClick={() => setStep(step - 1)} className="min-h-11 px-1 text-[15px] font-semibold text-ink underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand">Back</button>
+            : <span />}
+          <div className="flex min-w-0 items-center gap-3">
+            {problem && step !== LAST && <p role="status" className="hidden truncate text-[13px] text-ink-muted sm:block">{problem}</p>}
+            {step < LAST
+              ? <Button size="lg" disabled={!!problem || uploading} onClick={() => setStep(step + 1)}>Next</Button>
+              : <Button size="lg" loading={busy} onClick={() => void publish()}>{editId ? 'Save changes' : 'Publish'}</Button>}
+          </div>
+        </div>
+        {problem && step !== LAST && <p role="status" className="px-5 pb-3 text-[13px] text-ink-muted sm:hidden">{problem}</p>}
       </div>
     </div>
   );
