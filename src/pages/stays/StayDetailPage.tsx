@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { badgeLabel, cheapestRoom, formatRent, GENDER_LABEL, LISTER_LABEL, SHARING_LABEL, TYPE_LABEL, type Stay } from '../../lib/stays';
 import { toggleSaved, useSavedStays } from '../../lib/savedStays';
+import { isSample, sampleStay } from '../../lib/sampleStays';
 import { StaysService } from '../../services/staysService';
 import { PriceInsight } from '../../components/stays/PriceInsight';
 import { RentReportSheet } from '../../components/stays/RentReportSheet';
@@ -124,13 +125,14 @@ export function StayDetailPage() {
   const saved = useSavedStays().includes(id);
 
   // Logged-in state decides whether phone comes back, so it is part of the key.
-  const q = useQuery({ queryKey: ['stay', id, user?.id ?? 'anon'], queryFn: () => StaysService.get(id), retry: false });
-  const stay: Stay | undefined = q.data;
+  const sample = isSample(id);
+  const q = useQuery({ queryKey: ['stay', id, user?.id ?? 'anon'], queryFn: () => StaysService.get(id), retry: false, enabled: !sample });
+  const stay: Stay | undefined = sample ? sampleStay(id) ?? undefined : q.data;
 
   const toLogin = () => navigate('/login', { state: { from: { pathname: location.pathname + location.search } } });
   const needLogin = (fn: () => void) => () => (user ? fn() : toLogin());
 
-  if (q.isLoading) return <div className="mx-auto max-w-6xl space-y-4 p-4 md:p-6"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-[440px] w-full rounded-[16px]" /></div>;
+  if (!sample && q.isLoading) return <div className="mx-auto max-w-6xl space-y-4 p-4 md:p-6"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-[440px] w-full rounded-[16px]" /></div>;
   if (q.isError && (q.error as { status?: number }).status !== 404) {
     return <EmptyState title="Could not load this place" body="Check your connection and try again." action={<Button onClick={() => void q.refetch()}>Try again</Button>} />;
   }
@@ -162,7 +164,9 @@ export function StayDetailPage() {
   const save = () => { toggleSaved(stay.id); toast.success(saved ? 'Removed from saved' : 'Saved. Find it under Saved on Stays.'); };
 
   const digits = stay.phone.replace(/\D/g, '').slice(-10);
-  const primary = isMine
+  const primary = sample
+    ? <Button size="lg" className="w-full" disabled>Sample listing, can't be contacted</Button>
+    : isMine
     ? <Link to={`/stays/${stay.id}/edit`} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-sm bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-brand"><Pencil className="h-5 w-5" aria-hidden /> Edit listing</Link>
     : !user
       ? <Button size="lg" className="w-full" onClick={toLogin}>Log in to contact</Button>
@@ -179,7 +183,10 @@ export function StayDetailPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-40 pt-4 md:px-6 md:pb-12 md:pt-6">
-      <Helmet><title>{`${stay.title} | MyCollegeGenie`}</title></Helmet>
+      <Helmet><title>{`${stay.title} | MyCollegeGenie`}</title>{sample && <meta name="robots" content="noindex" />}</Helmet>
+      {sample && (
+        <p role="note" className="mb-4 rounded-card border border-dashed border-line p-4 text-[15px] text-ink"><span className="font-semibold">Sample listing.</span> This is an example of how a place will look on MyCollegeGenie. It is not a real place and can't be contacted. <Link to="/stays/new" className="font-semibold underline underline-offset-2">List your place</Link></p>
+      )}
       {isMine && (stay.isHidden || !stay.isApproved) && (
         <p role="status" className="mb-4 rounded-card border border-line p-4 text-[15px] font-semibold text-ink">{stay.isHidden ? 'Hidden by moderators' : 'In review. Others will see it once it is approved.'}</p>
       )}
@@ -188,7 +195,7 @@ export function StayDetailPage() {
         <Link to="/stays" className={textBtn}><ArrowLeft className="h-4 w-4" aria-hidden /> Stays</Link>
         <div className="flex">
           <button type="button" onClick={() => void share()} aria-label="Share" className={iconBtn}><Share className="h-5 w-5 text-ink" aria-hidden /></button>
-          <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? 'Remove from saved' : 'Save'} className={iconBtn}><Heart className="h-5 w-5 text-ink" style={saved ? savedHeart : undefined} aria-hidden /></button>
+          {!sample && <button type="button" onClick={save} aria-pressed={saved} aria-label={saved ? 'Remove from saved' : 'Save'} className={iconBtn}><Heart className="h-5 w-5 text-ink" style={saved ? savedHeart : undefined} aria-hidden /></button>}
         </div>
       </div>
 
@@ -196,7 +203,7 @@ export function StayDetailPage() {
         <h1 className="text-[26px] font-semibold leading-tight text-ink">{stay.title}</h1>
         <div className="flex shrink-0">
           <button type="button" onClick={() => void share()} className={textBtn}><Share className="h-4 w-4" aria-hidden /> Share</button>
-          <button type="button" onClick={save} aria-pressed={saved} className={textBtn}><Heart className="h-4 w-4" style={saved ? savedHeart : undefined} aria-hidden /> {saved ? 'Saved' : 'Save'}</button>
+          {!sample && <button type="button" onClick={save} aria-pressed={saved} className={textBtn}><Heart className="h-4 w-4" style={saved ? savedHeart : undefined} aria-hidden /> {saved ? 'Saved' : 'Save'}</button>}
         </div>
       </div>
 
@@ -304,7 +311,7 @@ export function StayDetailPage() {
                 </ul>
               </div>
             </div>
-            {!isMine && <button type="button" onClick={needLogin(() => setSheet('report'))} className={`${textBtn} -ml-2`}><Flag className="h-4 w-4" aria-hidden /> {mate ? 'Report this post' : 'Report this listing'}</button>}
+            {!isMine && !sample && <button type="button" onClick={needLogin(() => setSheet('report'))} className={`${textBtn} -ml-2`}><Flag className="h-4 w-4" aria-hidden /> {mate ? 'Report this post' : 'Report this listing'}</button>}
           </Block>
         </div>
 

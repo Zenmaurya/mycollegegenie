@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { shouldLoadMore } from '../../lib/feed';
 import { formatRent, GENDER_LABEL, LISTER_LABEL, SHARING_LABEL, type Sharing, type Stay, type StayType } from '../../lib/stays';
 import { useSavedStays } from '../../lib/savedStays';
+import { SAMPLE_UNTIL, samplesFor } from '../../lib/sampleStays';
 import { StaysService, type StayFilters } from '../../services/staysService';
 import { StayCard } from '../../components/stays/StayCard';
 import { StaysMap } from '../../components/stays/StaysMap';
@@ -162,6 +163,8 @@ export function StaysBrowsePage() {
   const noun = mate ? (total === 1 ? 'roommate post' : 'roommate posts') : total === 1 ? 'place' : 'places';
   const heading = savedOnly ? 'Saved places' : `${mate ? 'Roommates' : 'Stays'}${place ? ` near ${place}` : ''}`;
   const showMap = !mate && (wide || view === 'map');
+  // Labelled examples fill the page until real listings arrive; real results always come first.
+  const samples = !savedOnly && results.isSuccess && total < SAMPLE_UNTIL && !hasNextPage ? samplesFor(filters) : [];
   const count = chips.length > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[11px] font-bold text-canvas">{chips.length}</span>;
 
   return (
@@ -242,7 +245,7 @@ export function StaysBrowsePage() {
                 <Button onClick={() => void results.refetch()}>Retry</Button>
               </div>
             )}
-            {loaded && items.length === 0 && (
+            {loaded && items.length === 0 && samples.length === 0 && (
               <EmptyState
                 title={savedOnly ? 'No saved places yet' : mate ? 'No roommate posts yet' : place ? `No listings near ${place} yet` : 'No listings yet'}
                 body={savedOnly ? 'Tap the heart on any place to keep it here.' : mate ? 'Have a room and want someone to share it? Post it here.' : 'Know a good place? Help juniors find it, or tell us what you pay.'}
@@ -257,6 +260,20 @@ export function StaysBrowsePage() {
             {items.length > 0 && <ul className={GRID}>{items.map((s) => (
               <li key={s.id} onMouseEnter={() => setActiveId(s.id)} onMouseLeave={() => setActiveId('')} onFocus={() => setActiveId(s.id)} onBlur={() => setActiveId('')}><StayCard stay={s} /></li>
             ))}</ul>}
+            {samples.length > 0 && (
+              <section aria-labelledby="samples-heading" className="space-y-5 pt-2">
+                <div className="flex flex-wrap items-center gap-4 rounded-card border border-dashed border-line p-5">
+                  <div className="min-w-0 flex-1">
+                    <h2 id="samples-heading" className="text-[17px] font-semibold text-ink">Sample listings</h2>
+                    <p className="text-[14px] text-ink-muted">{items.length ? 'Only a few real listings here yet.' : 'No real listings here yet.'} These examples show how places will look. They are not real and can't be contacted.</p>
+                  </div>
+                  <Link to={newHref} className="inline-flex min-h-11 shrink-0 items-center rounded-sm bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-brand">{newLabel}</Link>
+                </div>
+                <ul className={GRID}>{samples.map((s) => (
+                  <li key={s.id} onMouseEnter={() => setActiveId(s.id)} onMouseLeave={() => setActiveId('')} onFocus={() => setActiveId(s.id)} onBlur={() => setActiveId('')}><StayCard stay={s} /></li>
+                ))}</ul>
+              </section>
+            )}
             <div ref={sentinel} aria-hidden className="h-1" />
             {isFetchingNextPage && <Skeleton className="h-40 w-full rounded-card" />}
             {!savedOnly && isError && items.length > 0 && <Button variant="secondary" className="mx-auto flex" onClick={() => void fetchNextPage()}>Couldn't load more. Retry</Button>}
@@ -269,7 +286,7 @@ export function StaysBrowsePage() {
           </section>
           {showMap && (
             <div className="h-[calc(100dvh-16rem)] overflow-hidden rounded-card lg:sticky lg:top-44 lg:h-[calc(100dvh-12rem)]">
-              <StaysMap stays={items} activeId={activeId} onOpen={(id) => navigate(`/stays/${id}`)} />
+              <StaysMap stays={samples.length ? [...items, ...samples] : items} activeId={activeId} onOpen={(id) => navigate(`/stays/${id}`)} />
             </div>
           )}
         </div>
