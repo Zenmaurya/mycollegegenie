@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from "react"
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 
@@ -10,12 +10,26 @@ interface SheetProps {
   /** Esc, backdrop and the close button are ignored while false (e.g. while submitting). */
   dismissible?: boolean
   initialFocusRef?: RefObject<HTMLElement | null>
+  /** Slide up / fade in, and play a short exit before unmounting. */
+  animated?: boolean
 }
+
+const EXIT_MS = 240
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 // Modal on >=768px, full-height bottom sheet below. Owns focus trap, Esc, scroll lock, focus return.
-export function Sheet({ open, onClose, title, children, dismissible = true, initialFocusRef }: SheetProps) {
+export function Sheet({ open, onClose, title, children, dismissible = true, initialFocusRef, animated = false }: SheetProps) {
+  // Animated sheets stay mounted for EXIT_MS after closing so the exit can play.
+  const [leaving, setLeaving] = useState(false)
+  const wasOpen = useRef(open)
+  useEffect(() => {
+    if (open || !animated || !wasOpen.current) { wasOpen.current = open; setLeaving(false); return }
+    wasOpen.current = false
+    setLeaving(true)
+    const t = setTimeout(() => setLeaving(false), EXIT_MS)
+    return () => clearTimeout(t)
+  }, [open, animated])
   const dialogRef = useRef<HTMLDivElement>(null)
   const dismissibleRef = useRef(dismissible)
   const onCloseRef = useRef(onClose)
@@ -54,16 +68,17 @@ export function Sheet({ open, onClose, title, children, dismissible = true, init
     }
   }, [open])
 
-  if (!open) return null
+  if (!open && !leaving) return null
+  const motion = animated ? (open ? ['sheet-backdrop-in', 'sheet-in'] : ['sheet-backdrop-out pointer-events-none', 'sheet-out']) : ['', '']
   // Portal to <body>: page-transition transforms on ancestors would otherwise trap this fixed overlay inside the page column.
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/40 md:items-center md:p-4" onClick={() => dismissible && onClose()}>
+    <div className={`fixed inset-0 z-[90] flex items-end justify-center bg-black/40 md:items-center md:p-4 ${motion[0]}`} onClick={() => open && dismissible && onClose()}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="flex h-full w-full flex-col bg-surface md:h-auto md:max-h-[90vh] md:max-w-xl md:rounded-lg md:shadow-modal"
+        className={`flex h-full w-full flex-col bg-surface md:h-auto md:max-h-[90vh] md:max-w-xl md:rounded-lg md:shadow-modal ${motion[1]}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-2">
