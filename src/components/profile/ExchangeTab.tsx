@@ -60,7 +60,7 @@ export const ExchangeTab: React.FC = () => {
             const busy = busyId === item.id;
             return (
               <li key={item.id} className="space-y-2">
-                <div className={item.status === 'sold' ? 'opacity-60' : undefined}><ItemCard item={item} /></div>
+                <ItemCard item={item} />
                 <p className="text-[13px] font-semibold text-ink-muted">{item.isHidden ? 'Hidden by moderators' : item.status === 'sold' ? 'Sold' : item.status === 'reserved' ? 'Reserved' : 'Active'}</p>
                 <div className="flex flex-wrap gap-2">
                   {!item.isHidden && <Link to={`/exchange/${item.id}/edit`} className={linkBtn}>Edit</Link>}

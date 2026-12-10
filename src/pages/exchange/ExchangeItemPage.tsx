@@ -1,9 +1,9 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { Flag, MessageCircle, Pencil, Phone, Share2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Flag, Heart, MessageCircle, Package, Pencil, Phone, Share2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { CONDITION_LABEL, formatPrice, priceLabel, typeLabel, type Listing } from '../../lib/exchange';
@@ -11,6 +11,8 @@ import { timeAgo } from '../../lib/feed';
 import { ExchangeService } from '../../services/exchangeService';
 import { ProfileService } from '../../services/profileService';
 import { ItemCard } from '../../components/exchange/ItemCard';
+import { AllPhotos, Gallery } from '../../components/ui/PhotoGallery';
+import { toggleSavedItem, useSavedItems } from '../../lib/savedStays';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { InboxService } from '../../services/inboxService';
 import { ReportSheet } from '../../components/communities/ReportSheet';
@@ -25,28 +27,10 @@ import { Skeleton } from '../../components/ui/skeleton';
 const QUICK = ['Is this available?', 'Lowest price?'];
 const humanize = (k: string) => k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const detailValue = (v: unknown) => (v === true ? 'Yes' : v === false ? 'No' : String(v));
-const card = 'space-y-2 rounded-card bg-surface p-4 shadow-card';
+const card = 'space-y-3 rounded-card border border-line bg-surface p-5 shadow-card';
+const bar = 'inline-flex min-h-11 items-center gap-2 rounded-sm px-3 text-[14px] font-semibold text-ink underline-offset-2 hover:bg-surface hover:underline focus-visible:outline-2 focus-visible:outline-brand';
+const SAFETY = ['Meet in a public spot on campus, like the canteen or library.', 'Check the item before you pay.', 'Never pay in advance or share OTPs.'];
 const btn = 'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-sm border border-ink bg-surface px-4 text-[15px] font-semibold text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand';
-
-function Gallery({ photos, title }: { photos: string[]; title: string }) {
-  const [i, setI] = useState(0);
-  if (!photos.length) return <div className="aspect-square w-full rounded-card bg-canvas" />;
-  return (
-    <div className="relative">
-      <ul
-        className="scrollbar-hide flex snap-x snap-mandatory overflow-x-auto rounded-card" aria-label="Photos"
-        onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
-      >
-        {photos.map((p, n) => (
-          <li key={p} className="aspect-square w-full shrink-0 snap-center bg-canvas">
-            <img src={p} alt={`${title}, photo ${n + 1} of ${photos.length}`} loading={n === 0 ? 'eager' : 'lazy'} className="h-full w-full object-cover" />
-          </li>
-        ))}
-      </ul>
-      {photos.length > 1 && <span className="absolute bottom-2 right-2 rounded-full bg-ink/70 px-2 py-0.5 text-[12px] font-semibold text-white" aria-hidden>{i + 1}/{photos.length}</span>}
-    </div>
-  );
-}
 
 export function ExchangeItemPage() {
   const { id = '' } = useParams();
@@ -57,6 +41,9 @@ export function ExchangeItemPage() {
   const [sheet, setSheet] = useState<'report' | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [allPhotos, setAllPhotos] = useState(false);
+  const closePhotos = useCallback(() => setAllPhotos(false), []);
+  const savedIds = useSavedItems();
 
   // Logged-in state decides whether phone comes back, so it is part of the key.
   const key = ['exchange-item', id, user?.id ?? 'anon'];
@@ -168,48 +155,84 @@ export function ExchangeItemPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-4 pb-40 md:pb-4">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-4 pb-40 sm:px-6 md:pb-10">
       <Helmet><title>{`${item.title} | MyCollegeGenie`}</title></Helmet>
       {sold && <p role="status" className="rounded-sm border border-line bg-surface p-3 text-[15px] font-semibold text-ink">Sold. This item is no longer available.</p>}
       {deleted && <p role="status" className="rounded-sm border border-line bg-surface p-3 text-[15px] font-semibold text-ink">You deleted this listing.</p>}
       {item.isHidden && !deleted && (item.isMine || isStaff) && <p role="status" className="rounded-sm border border-line bg-surface p-3 text-[15px] font-semibold text-ink">Hidden by moderators</p>}
+      <div className="flex items-center justify-between gap-2">
+        <Link to="/exchange" className={bar}><ArrowLeft className="h-4 w-4" aria-hidden /> Exchange</Link>
+        <div className="flex gap-1">
+          <button type="button" onClick={() => void share()} className={bar}><Share2 className="h-4 w-4" aria-hidden /> Share</button>
+          <button type="button" onClick={() => toggleSavedItem(item.id)} aria-pressed={savedIds.includes(item.id)} className={bar}>
+            <Heart className="h-4 w-4" aria-hidden style={savedIds.includes(item.id) ? { fill: 'var(--color-brand)', color: 'var(--color-brand)' } : undefined} /> {savedIds.includes(item.id) ? 'Saved' : 'Save'}
+          </button>
+        </div>
+      </div>
+      {item.photos.length
+        ? <div className={item.photos.length < 3 ? "mx-auto max-w-3xl" : undefined}><Gallery photos={item.photos} title={item.title} onAll={() => setAllPhotos(true)} /></div>
+        : <div className="flex aspect-[4/3] w-full items-center justify-center rounded-[16px] bg-surface text-ink-muted md:aspect-[3/1]"><Package className="h-16 w-16" aria-hidden /></div>}
+      {allPhotos && <AllPhotos photos={item.photos} title={item.title} onClose={closePhotos} />}
       <header className="space-y-1">
         <p className="text-[13px] text-ink-muted">{item.category} · {typeLabel(item.type)}</p>
-        <h1 className="text-[22px] font-bold leading-tight text-ink">{item.title}</h1>
+        <h1 className="text-[26px] font-semibold leading-tight text-ink">{item.title}</h1>
         <p className="text-[13px] text-ink-muted">{[place, timeAgo(item.createdAt) && `Posted ${timeAgo(item.createdAt)} ago`].filter(Boolean).join(' · ')}</p>
       </header>
 
-      <div className="grid gap-6 md:grid-cols-[1fr_320px]">
-        <div className="min-w-0 space-y-6">
-          <Gallery photos={item.photos} title={item.title} />
-          {item.description && <p className="whitespace-pre-line text-[15px] text-ink">{item.description}</p>}
+      <div className="grid gap-10 md:grid-cols-[1fr_360px]">
+        <div className="min-w-0 divide-y divide-line [&>*]:py-6 [&>*:first-child]:pt-0">
+          {item.description && (
+            <section aria-labelledby="desc-h" className="space-y-2">
+              <h2 id="desc-h" className="text-[20px] font-semibold text-ink">About this item</h2>
+              <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink">{item.description}</p>
+            </section>
+          )}
 
-          {(facts.length > 0 || item.exchangeFor || item.originalPrice != null) && (
+          {(
+
             <section aria-label="Details" className="space-y-2">
-              <h2 className="text-[17px] font-bold text-ink">Details</h2>
-              <ul className="space-y-1 text-[15px] text-ink">
-                {item.type === 'Exchange' && item.exchangeFor && <li>Wants in exchange: {item.exchangeFor}</li>}
-                {item.originalPrice != null && <li>Original price: {formatPrice(item.originalPrice)}</li>}
-                {facts.map(([k, v]) => <li key={k}>{humanize(k)}: {detailValue(v)}</li>)}
-              </ul>
+              <h2 className="text-[20px] font-semibold text-ink">Details</h2>
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-[15px]">
+                {([
+                  ['Category', item.category], ['Condition', item.condition ? CONDITION_LABEL[item.condition] ?? item.condition : ''],
+                  ['Wants in exchange', item.type === 'Exchange' ? item.exchangeFor : ''],
+                  ['Original price', item.originalPrice != null ? formatPrice(item.originalPrice) : ''],
+                  ...facts.map(([k, v]) => [humanize(k), detailValue(v)]),
+                ] as [string, string][]).filter(([, v]) => v).map(([k, v]) => (
+                  <div key={k}><dt className="text-[13px] text-ink-muted">{k}</dt><dd className="font-semibold text-ink">{v}</dd></div>
+                ))}
+              </dl>
             </section>
           )}
 
           {otherItems.length > 0 && (
             <section aria-label={`Other items from ${item.sellerName || 'this seller'}`} className="space-y-2">
-              <h2 className="text-[17px] font-bold text-ink">Other items from {item.sellerName || 'this seller'}</h2>
+              <h2 className="text-[20px] font-semibold text-ink">More from {item.sellerName || 'this seller'}</h2>
               <ul className="scrollbar-hide flex gap-3 overflow-x-auto">
-                {otherItems.map((o) => <li key={o.id} className="w-40 shrink-0"><ItemCard item={o} /></li>)}
+                {otherItems.map((o) => <li key={o.id} className="w-44 shrink-0 md:w-52"><ItemCard item={o} /></li>)}
               </ul>
             </section>
           )}
 
-          <p className="flex items-start gap-2 rounded-sm bg-surface p-3 text-[13px] text-ink-muted shadow-card"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> Meet in a public place on campus; never pay in advance.</p>
+          <section aria-labelledby="seller-h" className="flex items-center gap-4">
+            <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-ink text-[20px] font-semibold text-canvas" aria-hidden>
+              {item.sellerAvatar ? <img src={item.sellerAvatar} alt="" className="h-full w-full object-cover" /> : (item.sellerName || 'S').charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <h2 id="seller-h" className="text-[17px] font-semibold text-ink">Sold by <UserLink username={item.sellerUsername}>{item.sellerName || 'a student'}</UserLink>{item.sellerVerified && <VerifiedBadge size="sm" showLabel={false} className="ml-1 align-middle" />}</h2>
+              {(item.sellerCollege || item.college) && <p className="text-[14px] text-ink-muted">{item.sellerCollege || item.college}</p>}
+            </div>
+          </section>
+
+          <section aria-labelledby="safety-h" className="space-y-3">
+            <h2 id="safety-h" className="flex items-center gap-2 text-[20px] font-semibold text-ink"><ShieldCheck className="h-5 w-5" aria-hidden /> Stay safe</h2>
+            <ul className="list-disc space-y-1 pl-5 text-[15px] text-ink">{SAFETY.map((t) => <li key={t}>{t}</li>)}</ul>
+          </section>
         </div>
 
-        <aside className="space-y-4 md:sticky md:top-20 md:self-start">
+        <aside className="space-y-4 md:sticky md:top-24 md:self-start">
           <div className={card}>
-            <p className="text-[22px] font-bold text-ink">
+            <p className="text-[28px] font-bold leading-none text-ink">
               {priceLabel(item)}
               {dropped && <span className="ml-2 text-[15px] font-normal text-ink-muted line-through">{formatPrice(item.lastPrice as number)}</span>}
             </p>
@@ -220,17 +243,9 @@ export function ExchangeItemPage() {
             </div>
             <div className="hidden flex-wrap gap-2 md:flex">{contact}</div>
             {quickReplies && <div className="hidden md:block">{quickReplies}</div>}
-            <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-              <Button variant="ghost" onClick={() => void share()}><Share2 className="h-5 w-5" aria-hidden /> Share</Button>
-              {!item.isMine && <Button variant="ghost" onClick={needLogin(() => setSheet('report'))}><Flag className="h-5 w-5" aria-hidden /> Report</Button>}
-            </div>
+            {!item.isMine && <div className="border-t border-line pt-3"><Button variant="ghost" onClick={needLogin(() => setSheet('report'))}><Flag className="h-5 w-5" aria-hidden /> Report</Button></div>}
           </div>
 
-          <div className={card}>
-            <p className="text-[13px] font-semibold text-ink-muted">Seller</p>
-            <p className="text-[15px] font-semibold text-ink"><UserLink username={item.sellerUsername}>{item.sellerName || 'A student'}</UserLink>{item.sellerVerified && <VerifiedBadge size="sm" showLabel={false} className="ml-1 align-middle" />}</p>
-            {(item.sellerCollege || item.college) && <p className="text-[13px] text-ink-muted">{item.sellerCollege || item.college}</p>}
-          </div>
         </aside>
       </div>
 

@@ -196,7 +196,7 @@ function Wizard({ initial, editId }: { initial: ExchangeDraft; editId?: string }
 
     <div className="space-y-4">
       <div className="pointer-events-none max-w-xs" aria-label="Preview of your listing">
-        <ItemCard item={mapItem({ id: 'preview', ...draftToPayload(d), item_condition: d.condition, college: d.collegeName, status: 'active', created_at: new Date().toISOString(), badge: 'just_listed' })} />
+        <ItemCard noSave item={mapItem({ id: 'preview', ...draftToPayload(d), item_condition: d.condition, college: d.collegeName, status: 'active', created_at: new Date().toISOString(), badge: 'just_listed' })} />
       </div>
       <p className="text-[15px] text-ink">{editId ? 'Changes show right away.' : 'Goes live right away. Moderators remove anything reported.'}</p>
     </div>,
