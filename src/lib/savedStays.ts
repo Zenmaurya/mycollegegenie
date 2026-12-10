@@ -1,10 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 // shortcut: saves live in this browser only (no backend table yet); move to an API when cross-device saves are wanted.
-const KEY = 'mcg:saved-stays';
 const MAX = 100;
-const listeners = new Set<() => void>();
-let cache: string[] | null = null;
 
 /** Parses stored ids, dropping anything that is not a short string. */
 export function parseSaved(raw: string | null): string[] {
@@ -19,24 +16,36 @@ export function parseSaved(raw: string | null): string[] {
 /** Newest save first; saving again removes it. */
 export const toggleId = (list: string[], id: string): string[] => (list.includes(id) ? list.filter((x) => x !== id) : [id, ...list].slice(0, MAX));
 
-function read(): string[] {
-  if (cache) return cache;
-  try { cache = parseSaved(localStorage.getItem(KEY)); } catch { cache = []; }
-  return cache;
-}
-
-function subscribe(f: () => void) {
-  listeners.add(f);
-  const onStorage = (e: StorageEvent) => { if (e.key === KEY) { cache = null; f(); } };
-  window.addEventListener('storage', onStorage);
-  return () => { listeners.delete(f); window.removeEventListener('storage', onStorage); };
-}
-
-export function toggleSaved(id: string) {
-  cache = toggleId(read(), id);
-  try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* private mode: keep in memory */ }
-  listeners.forEach((f) => f());
-}
-
 const EMPTY: string[] = [];
-export const useSavedStays = () => useSyncExternalStore(subscribe, read, () => EMPTY);
+
+/** One localStorage list of saved ids, shared by every component that reads it. */
+export function makeSavedStore(key: string) {
+  const listeners = new Set<() => void>();
+  let cache: string[] | null = null;
+  const read = (): string[] => {
+    if (cache) return cache;
+    try { cache = parseSaved(localStorage.getItem(key)); } catch { cache = []; }
+    return cache;
+  };
+  const subscribe = (f: () => void) => {
+    listeners.add(f);
+    const onStorage = (e: StorageEvent) => { if (e.key === key) { cache = null; f(); } };
+    window.addEventListener('storage', onStorage);
+    return () => { listeners.delete(f); window.removeEventListener('storage', onStorage); };
+  };
+  const toggle = (id: string) => {
+    cache = toggleId(read(), id);
+    try { localStorage.setItem(key, JSON.stringify(cache)); } catch { /* private mode: keep in memory */ }
+    listeners.forEach((f) => f());
+  };
+  const use = () => useSyncExternalStore(subscribe, read, () => EMPTY);
+  return { toggle, use };
+}
+
+const stays = makeSavedStore('mcg:saved-stays');
+export const toggleSaved = stays.toggle;
+export const useSavedStays = stays.use;
+
+const exchange = makeSavedStore('mcg:saved-exchange');
+export const toggleSavedItem = exchange.toggle;
+export const useSavedItems = exchange.use;

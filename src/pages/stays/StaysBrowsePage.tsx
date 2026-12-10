@@ -171,7 +171,7 @@ export function StaysBrowsePage() {
     <div className="mx-auto w-full max-w-[1600px] pb-8">
       <Helmet><title>PGs, rooms & flats near college | MyCollegeGenie</title></Helmet>
 
-      <div className="sticky top-0 z-20 border-b border-line bg-canvas">
+      <div className="sticky top-14 z-20 border-b border-line bg-canvas">
         <div className="flex items-center gap-3 px-4 pt-4 sm:px-6">
           <div className="hidden w-40 shrink-0 xl:block" aria-hidden />
           <div role="search" aria-label="Search stays" className="mx-auto hidden w-full max-w-3xl items-center rounded-full border border-line bg-surface shadow-card transition-shadow hover:shadow-float md:flex">
