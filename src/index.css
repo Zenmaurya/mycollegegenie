@@ -316,6 +316,33 @@ a, button {
 .animate-slide-right { animation: slide-in-right 0.6s var(--ease-out-expo) forwards; }
 .animate-scale-in { animation: scale-in 0.5s var(--ease-spring) forwards; }
 
+/* ── Sheet motion (Sheet animated prop) ───────────────────────────
+   Phones: full sheet slides up. Wider: modal rises and fades in. */
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-down { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes sheet-pop { from { opacity: 0; transform: translateY(40px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes sheet-drop { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(40px) scale(.98); } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+.sheet-in { animation: sheet-up .45s var(--ease-out-expo) both; }
+.sheet-out { animation: sheet-down .24s cubic-bezier(.4, 0, 1, 1) both; }
+@media (min-width: 768px) {
+  .sheet-in { animation-name: sheet-pop; }
+  .sheet-out { animation-name: sheet-drop; }
+}
+.sheet-backdrop-in { animation: fade-in .3s var(--ease-smooth) both; }
+.sheet-backdrop-out { animation: fade-out .24s var(--ease-smooth) both; }
+/* sections settle in one after another; delay set inline */
+.stagger-in { animation: fade-up .5s var(--ease-out-expo) both; }
+
+/* Brand range slider: track fill comes from --fill (0–100%) */
+.range-brand { -webkit-appearance: none; appearance: none; height: 44px; background: transparent; cursor: pointer; }
+.range-brand::-webkit-slider-runnable-track { height: 4px; border-radius: 9999px; background: linear-gradient(to right, var(--color-ink) var(--fill), var(--color-line) var(--fill)); }
+.range-brand::-moz-range-track { height: 4px; border-radius: 9999px; background: linear-gradient(to right, var(--color-ink) var(--fill), var(--color-line) var(--fill)); }
+.range-brand::-webkit-slider-thumb { -webkit-appearance: none; margin-top: -14px; width: 32px; height: 32px; border-radius: 9999px; background: #fff; border: 1px solid rgba(0,0,0,.2); box-shadow: 0 2px 6px rgba(0,0,0,.2); transition: transform .2s var(--ease-spring); }
+.range-brand::-moz-range-thumb { width: 32px; height: 32px; border-radius: 9999px; background: #fff; border: 1px solid rgba(0,0,0,.2); box-shadow: 0 2px 6px rgba(0,0,0,.2); transition: transform .2s var(--ease-spring); }
+.range-brand:active::-webkit-slider-thumb { transform: scale(1.15); }
+.range-brand:active::-moz-range-thumb { transform: scale(1.15); }
+
 
 /* ── Focus Rings ────────────────────────────────────────────────── */
 :focus-visible {

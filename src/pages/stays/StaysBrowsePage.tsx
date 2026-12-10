@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
@@ -12,6 +12,7 @@ import { StayCard } from '../../components/stays/StayCard';
 import { StaysMap } from '../../components/stays/StaysMap';
 import { PriceInsight } from '../../components/stays/PriceInsight';
 import { RentReportSheet } from '../../components/stays/RentReportSheet';
+import { StaysFilters } from '../../components/stays/StaysFilters';
 import { CollegePicker, type CollegeValue } from '../../components/onboarding/CollegePicker';
 import { Chip } from '../../components/ui/Chip';
 import { Sheet } from '../../components/ui/Sheet';
@@ -20,7 +21,6 @@ import { Skeleton } from '../../components/ui/skeleton';
 import { Button } from '../../components/ui/button';
 
 const GRID = 'grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 2xl:grid-cols-3';
-const BUDGETS = [5000, 8000, 10000, 15000];
 const CATEGORIES: { id: string; label: string; icon: LucideIcon }[] = [
   { id: 'all', label: 'All', icon: LayoutGrid },
   { id: 'pg', label: 'PG', icon: Building2 },
@@ -45,15 +45,6 @@ function useWide() {
   return wide;
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <fieldset className="border-b border-line py-6 last:border-0">
-      <legend className="float-left w-full text-[18px] font-semibold text-ink">{title}</legend>
-      {hint && <p className="clear-both pt-1 text-[14px] text-ink-muted">{hint}</p>}
-      <div className="clear-both flex flex-wrap gap-2 pt-4">{children}</div>
-    </fieldset>
-  );
-}
 
 /** One part of the desktop search pill: a small label over its current value. */
 function Segment({ label, value, onClick, set }: { label: string; value: string; onClick: () => void; set: boolean }) {
@@ -101,7 +92,6 @@ export function StaysBrowsePage() {
       return out;
     }, { replace: true });
   }, [setParams]);
-  const toggle = (k: string, v: string) => set({ [k]: get(k) === v ? '' : v });
 
   const filters: StayFilters = { college, area, type, gender, sharing, maxRent, meals, ac, lister };
   const results = useInfiniteQuery({
@@ -292,7 +282,7 @@ export function StaysBrowsePage() {
         </button>
       )}
 
-      <Sheet open={sheet === 'place'} onClose={() => setSheet(null)} title="Where do you study?">
+      <Sheet animated open={sheet === 'place'} onClose={() => setSheet(null)} title="Where do you study?">
         <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-6">
           <CollegePicker value={pickedCollege} onChange={setPickedCollege} />
           <div className="flex items-center gap-3 text-[13px] text-ink-muted" aria-hidden><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></div>
@@ -307,21 +297,12 @@ export function StaysBrowsePage() {
         </div>
       </Sheet>
 
-      <Sheet open={sheet === 'filters'} onClose={() => setSheet(null)} title="Filters">
-        <div className="flex-1 overflow-y-auto px-6">
-          <Section title="Who is it for?">{(Object.keys(GENDER_LABEL) as (keyof typeof GENDER_LABEL)[]).map((g) => <Fragment key={g}><Chip selected={gender === g} onToggle={() => toggle('gender', g)}>{GENDER_LABEL[g]}</Chip></Fragment>)}</Section>
-          <Section title="Budget" hint={mate ? 'Your share per month' : 'Monthly rent, before deposit'}>{BUDGETS.map((b) => <Fragment key={b}><Chip selected={maxRent === String(b)} onToggle={() => toggle('maxRent', String(b))}>{`Up to ${formatRent(b)}`}</Chip></Fragment>)}</Section>
-          <Section title="Sharing">{(Object.keys(SHARING_LABEL) as Sharing[]).filter((s) => !mate || s !== 'single').map((s) => <Fragment key={s}><Chip selected={sharing === s} onToggle={() => toggle('sharing', s)}>{SHARING_LABEL[s]}</Chip></Fragment>)}</Section>
-          <Section title="Amenities">
-            <Chip selected={!!meals} onToggle={() => toggle('meals', '1')}>Meals included</Chip>
-            <Chip selected={!!ac} onToggle={() => toggle('ac', '1')}>AC</Chip>
-          </Section>
-          <Section title="Listed by" hint="Students living there know it best.">{(Object.keys(LISTER_LABEL) as (keyof typeof LISTER_LABEL)[]).map((l) => <Fragment key={l}><Chip selected={lister === l} onToggle={() => toggle('lister', l)}>{LISTER_LABEL[l]}</Chip></Fragment>)}</Section>
-        </div>
-        <div className="flex items-center justify-between gap-3 border-t border-line px-6 py-4">
-          <button type="button" disabled={!chips.length} onClick={clearFilters} className={textBtn}>Clear all</button>
-          <Button onClick={() => setSheet(null)}>{loaded && !savedOnly ? `Show ${total} ${noun}` : 'Show results'}</Button>
-        </div>
+      <Sheet animated open={sheet === 'filters'} onClose={() => setSheet(null)} title="Filters">
+        <StaysFilters
+          values={{ type, gender, sharing, maxRent, meals, ac, lister }} mate={mate} showType={!mate} set={set}
+          total={loaded && !savedOnly ? total : null} noun={noun} counting={!savedOnly && results.isFetching}
+          onDone={() => setSheet(null)} onClear={clearFilters} canClear={chips.length > 0}
+        />
       </Sheet>
 
       {sheet === 'rent' && (
