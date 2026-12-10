@@ -5,6 +5,7 @@ import { agoText, badgeLabel, CONDITION_LABEL, formatPrice, priceLabel, type Lis
 import { timeAgo } from '../../lib/feed';
 import { toggleSavedItem, useSavedItems } from '../../lib/savedStays';
 import { isSampleItem } from '../../lib/sampleExchange';
+import { FitImg } from '../ui/PhotoGallery';
 
 const MAX_CARD_PHOTOS = 5;
 const round = 'absolute top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full opacity-0 shadow-card transition-opacity group-hover:opacity-100 focus-visible:opacity-100 md:inline-flex';
@@ -36,7 +37,7 @@ export const ItemCard = memo(function ItemCard({ item, noSave = false }: { item:
           {photos.length
             ? <div ref={strip} onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}
                 className={`scrollbar-hide flex h-full snap-x snap-mandatory overflow-x-auto ${sold ? 'opacity-60' : ''}`}>
-                {photos.map((p, i) => <img key={p} src={p} alt="" loading={i ? 'lazy' : undefined} draggable={false} className="h-full w-full shrink-0 snap-center object-cover" />)}
+                {photos.map((p, i) => <span key={p} className="h-full w-full shrink-0 snap-center"><FitImg src={p} alt="" eager={i === 0} /></span>)}
               </div>
             : <span className="flex h-full w-full items-center justify-center text-ink-muted"><Package className="h-12 w-12" aria-hidden /></span>}
         </Link>

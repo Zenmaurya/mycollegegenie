@@ -11,7 +11,7 @@ import { timeAgo } from '../../lib/feed';
 import { ExchangeService } from '../../services/exchangeService';
 import { ProfileService } from '../../services/profileService';
 import { ItemCard } from '../../components/exchange/ItemCard';
-import { AllPhotos, Gallery } from '../../components/ui/PhotoGallery';
+import { AllPhotos, ProductGallery } from '../../components/ui/PhotoGallery';
 import { toggleSavedItem, useSavedItems } from '../../lib/savedStays';
 import { isSampleItem, sampleItem } from '../../lib/sampleExchange';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
@@ -175,7 +175,7 @@ export function ExchangeItemPage() {
         </div>
       </div>
       {item.photos.length
-        ? <div className={item.photos.length < 3 ? "mx-auto max-w-3xl" : undefined}><Gallery photos={item.photos} title={item.title} onAll={() => setAllPhotos(true)} /></div>
+        ? <Fragment key={item.id}><ProductGallery photos={item.photos} title={item.title} onAll={() => setAllPhotos(true)} /></Fragment>
         : <div className="flex aspect-[4/3] w-full items-center justify-center rounded-[16px] bg-surface text-ink-muted md:aspect-[3/1]"><Package className="h-16 w-16" aria-hidden /></div>}
       {allPhotos && <AllPhotos photos={item.photos} title={item.title} onClose={closePhotos} />}
       <header className="space-y-1">
