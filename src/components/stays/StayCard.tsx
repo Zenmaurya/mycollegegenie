@@ -1,7 +1,7 @@
 import { memo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BedDouble, ChevronLeft, ChevronRight, Heart, Users } from 'lucide-react';
-import { badgeLabel, cheapestRoom, formatRent, GENDER_LABEL, LISTER_LABEL, SHARING_LABEL, stayHeading, type Stay } from '../../lib/stays';
+import { BedDouble, ChevronLeft, ChevronRight, Heart, Star, Users } from 'lucide-react';
+import { badgeLabel, cheapestRoom, formatRent, GENDER_LABEL, LISTER_LABEL, ratingText, SHARING_LABEL, stayHeading, type Stay } from '../../lib/stays';
 import { toggleSaved, useSavedStays } from '../../lib/savedStays';
 import { isSample } from '../../lib/sampleStays';
 
@@ -25,7 +25,9 @@ export const StayCard = memo(function StayCard({ stay }: { stay: Stay }) {
   const Icon = mate ? Users : BedDouble;
   const href = `/stays/${stay.id}`;
   const name = stayHeading(stay);
-  const where = stay.collegeName ? `Near ${stay.collegeName}` : stay.area;
+  const rated = stay.reviewCount > 0 && stay.rating != null;
+  // with a rating in the corner, the lister type moves into the place line
+  const where = [stay.collegeName ? `Near ${stay.collegeName}` : stay.area, rated && LISTER_LABEL[stay.listerType]].filter(Boolean).join(' · ');
   const who = [GENDER_LABEL[stay.genderFor], room && `${SHARING_LABEL[room.sharing]} sharing`].filter(Boolean).join(' · ');
 
   const go = (step: number) => {
@@ -60,7 +62,9 @@ export const StayCard = memo(function StayCard({ stay }: { stay: Stay }) {
       <Link to={href} className="block rounded-sm pt-3 focus-visible:outline-2 focus-visible:outline-brand">
         <div className="flex items-start justify-between gap-2">
           <h3 className="line-clamp-1 text-[15px] font-semibold text-ink">{name}</h3>
-          <span className="shrink-0 text-[13px] text-ink-muted">{LISTER_LABEL[stay.listerType]}</span>
+          {rated
+            ? <span className="inline-flex shrink-0 items-center gap-1 text-[14px] text-ink" aria-label={`Rated ${ratingText(stay.rating)} out of 5 from ${stay.reviewCount} reviews`}><Star className="h-3.5 w-3.5 fill-current" aria-hidden />{ratingText(stay.rating)} <span className="text-ink-muted">({stay.reviewCount})</span></span>
+            : <span className="shrink-0 text-[13px] text-ink-muted">{LISTER_LABEL[stay.listerType]}</span>}
         </div>
         {where && <p className="line-clamp-1 text-[14px] text-ink-muted">{where}</p>}
         {who && <p className="line-clamp-1 text-[14px] text-ink-muted">{who}</p>}

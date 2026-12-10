@@ -33,6 +33,8 @@ export interface Stay {
   updatedAt: string;
   /** Detail only. phone is '' unless the API sent it (opted in + logged in). */
   phone: string; phoneVisible: boolean; insight: Insight | null; lister: { displayName: string; listerType: ListerType } | null;
+  /** Average of approved reviews (one decimal); null until the first one. */
+  rating: number | null; reviewCount: number;
 }
 
 export const cheapestRoom = (rooms: Room[]): Room | null => rooms.reduce<Room | null>((a, r) => (!a || r.rent < a.rent ? r : a), null);
@@ -71,6 +73,8 @@ export function mapStay(raw: any): Stay {
     phoneVisible: raw.phone_visible == null ? true : !!raw.phone_visible,
     insight: raw.insight ? { count: Number(raw.insight.count) || 0, low: raw.insight.low ?? null, median: raw.insight.median ?? null, high: raw.insight.high ?? null } : null,
     lister: raw.lister ? { displayName: raw.lister.display_name || '', listerType: raw.lister.lister_type } : null,
+    rating: raw.rating == null ? null : Number(raw.rating),
+    reviewCount: Number(raw.review_count) || 0,
   };
 }
 
@@ -154,3 +158,39 @@ export const stayToDraft = (s: Stay): StayDraft => ({
   curfew: typeof s.rules.curfew === 'string' ? s.rules.curfew : '', guestsAllowed: s.rules.guests_allowed !== false, nonVeg: s.rules.non_veg !== false,
   photos: s.photos, description: s.description, phone: s.phone, phoneVisible: s.phoneVisible, habits: Array.isArray(s.rules.habits) ? (s.rules.habits as string[]) : [], lat: s.lat, lng: s.lng,
 });
+
+// ---- Reviews (keep in sync with REVIEW_CATEGORIES and REVIEW_TAGS in backend src/utils/stays.js) ----
+export const REVIEW_CATEGORIES = ['cleanliness', 'food', 'safety', 'owner', 'value', 'location'] as const;
+export type ReviewCategory = (typeof REVIEW_CATEGORIES)[number];
+export const REVIEW_CATEGORY_LABEL: Record<ReviewCategory, string> = { cleanliness: 'Cleanliness', food: 'Food', safety: 'Safety', owner: 'Owner', value: 'Value for money', location: 'Location' };
+export const REVIEW_TAGS = ['Great food', 'Clean rooms', 'Safe area', 'Helpful owner', 'Good Wi-Fi', 'Near metro', 'Quiet for study', 'Strict curfew', 'Water issues', 'Noisy', 'Poor food', 'Hidden charges'] as const;
+export const REVIEW_MIN_CHARS = 30;
+
+export interface Review {
+  id: string; overall: number; ratings: Partial<Record<ReviewCategory, number>>; tags: string[];
+  stayStatus: 'current' | 'past'; stayYear: number; body: string; photos: string[];
+  isApproved: boolean; createdAt: string; updatedAt: string;
+  author: { displayName: string; username: string | null; photoUrl: string | null };
+  /** Admin list only. */
+  stayId: string; stayTitle: string;
+}
+export interface ReviewSummary { count: number; overall: number | null; categories: Partial<Record<ReviewCategory, number>>; tags: { tag: string; count: number }[] }
+export interface ReviewInput { overall: number; ratings: Partial<Record<ReviewCategory, number>>; tags: string[]; stay_status: 'current' | 'past'; stay_year: number; body: string; photos: string[] }
+
+export function mapReview(raw: any): Review {
+  const a = raw.author || {};
+  return {
+    id: raw.id, overall: Number(raw.overall) || 0, ratings: raw.ratings && typeof raw.ratings === 'object' ? raw.ratings : {},
+    tags: Array.isArray(raw.tags) ? raw.tags : [], stayStatus: raw.stay_status === 'current' ? 'current' : 'past', stayYear: Number(raw.stay_year) || 0,
+    body: raw.body || '', photos: Array.isArray(raw.photos) ? raw.photos : [], isApproved: !!raw.is_approved,
+    createdAt: raw.created_at || '', updatedAt: raw.updated_at || '',
+    author: { displayName: a.display_name || 'A student', username: a.username ?? null, photoUrl: a.photo_url ?? null },
+    stayId: raw.stay_id || '', stayTitle: raw.stay_title || '',
+  };
+}
+
+/** Review back to the form's input shape, for editing. */
+export const reviewToInput = (r: Review): ReviewInput => ({ overall: r.overall, ratings: r.ratings, tags: r.tags, stay_status: r.stayStatus, stay_year: r.stayYear, body: r.body, photos: r.photos });
+
+/** "4.6" style, or null with no reviews. */
+export const ratingText = (n: number | null | undefined) => (n == null ? null : n.toFixed(1));

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isSample, samplesFor, sampleStay, SAMPLE_STAYS } from './sampleStays';
+import { isSample, sampleReviews, samplesFor, sampleStay, SAMPLE_STAYS } from './sampleStays';
 
 test('every sample is marked as a sample and has photos', () => {
   for (const s of SAMPLE_STAYS) { assert.ok(isSample(s.id)); assert.ok(s.photos.length >= 5); assert.equal(s.phone, ''); }
@@ -14,4 +14,13 @@ test('samplesFor follows the filters', () => {
   assert.ok(samplesFor({ gender: 'girls', maxRent: '10000' }).every((s) => s.genderFor === 'girls' && (s.minRent ?? 0) <= 10000));
   assert.deepEqual(samplesFor({ college: 'x' }), []);
   assert.ok(samplesFor({ area: 'kamla' }).length > 0);
+});
+
+test('sample reviews match the card rating', () => {
+  const s = sampleStay('sample-1')!;
+  const r = sampleReviews('sample-1');
+  assert.equal(s.reviewCount, r.items.length);
+  assert.equal(s.rating, r.summary.overall);
+  assert.equal(r.summary.categories.safety, 5);
+  assert.equal(sampleReviews('sample-3').items.length, 0);
 });

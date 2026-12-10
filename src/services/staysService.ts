@@ -1,6 +1,6 @@
 import { fetchWithAuth, getFreshToken } from '../lib/apiClient';
 import { config } from '../lib/config';
-import { mapStay, type draftToPayload, type Insight, type Stay, type StayType, type Sharing } from '../lib/stays';
+import { mapReview, mapStay, type draftToPayload, type Insight, type Review, type ReviewInput, type ReviewSummary, type Stay, type StayType, type Sharing } from '../lib/stays';
 
 export interface StayFilters {
   q?: string; college?: string; area?: string; type?: string; gender?: string; sharing?: string;
@@ -62,4 +62,23 @@ export const StaysService = {
   approve: (id: string, updatedAt: string): Promise<{ ok: true }> =>
     fetchWithAuth(`/api/stays/${encodeURIComponent(id)}/approve`, { method: 'PATCH', body: JSON.stringify({ updated_at: updatedAt }) }),
 
+  reviews: async (id: string): Promise<{ summary: ReviewSummary; items: Review[]; mine: Review | null }> => {
+    const d = await fetchWithAuth(`/api/stays/${encodeURIComponent(id)}/reviews`);
+    return { summary: d.summary ?? { count: 0, overall: null, categories: {}, tags: [] }, items: (d.items ?? []).map(mapReview), mine: d.mine ? mapReview(d.mine) : null };
+  },
+
+  // Creates or replaces the user's review; it goes back into approval either way.
+  submitReview: (id: string, body: ReviewInput): Promise<{ ok: true }> =>
+    fetchWithAuth(`/api/stays/${encodeURIComponent(id)}/reviews`, { method: 'POST', body: JSON.stringify(body) }),
+
+  deleteReview: (reviewId: string): Promise<{ ok: true }> => fetchWithAuth(`/api/stays/reviews/${encodeURIComponent(reviewId)}`, { method: 'DELETE' }),
+
+  // Admin only.
+  pendingReviews: async (cursor?: string): Promise<{ items: Review[]; nextCursor: string | null }> => {
+    const d = await fetchWithAuth(`/api/stays/admin/reviews/pending?${qs({ cursor })}`);
+    return { items: (d.items ?? []).map(mapReview), nextCursor: d.nextCursor ?? null };
+  },
+
+  approveReview: (reviewId: string, updatedAt: string): Promise<{ ok: true }> =>
+    fetchWithAuth(`/api/stays/reviews/${encodeURIComponent(reviewId)}/approve`, { method: 'PATCH', body: JSON.stringify({ updated_at: updatedAt }) }),
 };

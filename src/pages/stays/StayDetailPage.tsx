@@ -5,13 +5,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import {
   AirVent, ArrowLeft, BatteryCharging, BedDouble, CalendarDays, Cctv, Check, Flag, Grid2x2, Heart, MessageCircle, Pencil, Phone,
-  Share, ShieldCheck, ShowerHead, Sparkles, Users, Utensils, Wallet, WashingMachine, Wifi, type LucideIcon,
+  Share, ShieldCheck, ShowerHead, Sparkles, Star, Users, Utensils, Wallet, WashingMachine, Wifi, type LucideIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
-import { badgeLabel, cheapestRoom, formatRent, GENDER_LABEL, LISTER_LABEL, SHARING_LABEL, TYPE_LABEL, type Stay } from '../../lib/stays';
+import { badgeLabel, cheapestRoom, formatRent, GENDER_LABEL, LISTER_LABEL, ratingText, SHARING_LABEL, TYPE_LABEL, type Stay } from '../../lib/stays';
 import { toggleSaved, useSavedStays } from '../../lib/savedStays';
-import { isSample, sampleStay } from '../../lib/sampleStays';
+import { isSample, sampleReviews, sampleStay } from '../../lib/sampleStays';
+import { StayReviews } from '../../components/stays/StayReviews';
 import { StaysService } from '../../services/staysService';
 import { PriceInsight } from '../../components/stays/PriceInsight';
 import { RentReportSheet } from '../../components/stays/RentReportSheet';
@@ -217,6 +218,7 @@ export function StayDetailPage() {
             <div>
               <h2 className="text-[20px] font-semibold text-ink md:text-[22px]">{subtitle}</h2>
               <p className="text-[15px] text-ink">{facts}</p>
+              {!mate && stay.reviewCount > 0 && <a href="#reviews" className="inline-flex items-center gap-1 text-[15px] font-semibold text-ink underline underline-offset-2"><Star className="h-4 w-4 fill-current" aria-hidden />{ratingText(stay.rating)} · {stay.reviewCount} {stay.reviewCount === 1 ? 'review' : 'reviews'}</a>}
             </div>
             {label && label !== 'Above average' && (
               <div className="flex items-center gap-4 rounded-card border border-line p-5">
@@ -279,6 +281,12 @@ export function StayDetailPage() {
                 {stay.amenities.map((a) => { const Icon = AMENITY_ICON[a] ?? Check; return <li key={a} className="flex items-center gap-4 text-[16px] text-ink"><Icon className="h-6 w-6 shrink-0" strokeWidth={1.5} aria-hidden />{a}</li>; })}
               </ul>
             </Block>
+          )}
+
+          {!mate && (
+            <section id="reviews" className="scroll-mt-24 border-b border-line py-8">
+              <StayReviews stay={stay} canWrite={!isMine && !sample} onLogin={toLogin} sampleData={sample ? sampleReviews(stay.id) : undefined} />
+            </section>
           )}
 
           {!mate && (
