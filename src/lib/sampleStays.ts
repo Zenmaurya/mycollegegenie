@@ -1,4 +1,4 @@
-import { mapStay, type Stay } from './stays';
+import { mapReview, mapStay, REVIEW_CATEGORIES, type Review, type ReviewSummary, type Stay } from './stays';
 import type { StayFilters } from '../services/staysService';
 
 // Example listings shown, clearly labelled "Sample", while there are few real ones.
@@ -59,9 +59,48 @@ const raw: Raw[] = [
     description: 'Two of us preparing for exams, looking for a third. Big hall, fast Wi-Fi and a cook who comes twice a day.', photos: pics(4, 2, 1, 1) },
 ];
 
-export const SAMPLE_STAYS: Stay[] = raw.map((r, i) => mapStay({
-  id: `${SAMPLE_PREFIX}${i + 1}`, lister_id: '', is_approved: 1, insight: INSIGHT, ...r, lister: { display_name: r.name, lister_type: r.lister_type },
+// Example reviews for a few samples, so the reviews section can be seen before real ones exist.
+type RawReview = { by: string; overall: number; r: [number, number | null, number, number, number, number]; tags: string[]; status: 'current' | 'past'; year: number; body: string; photo?: number };
+const REVIEWS: Record<number, RawReview[]> = {
+  1: [
+    { by: 'Ananya', overall: 5, r: [5, 4, 5, 5, 4, 5], tags: ['Safe area', 'Near metro', 'Clean rooms'], status: 'past', year: 2025, body: 'Stayed here through second year. Aunty is strict about the 10:30 curfew but it felt very safe, and the terrace study room saved me during exams. Dinner is simple but always fresh.', photo: 0 },
+    { by: 'Sneha', overall: 4, r: [4, 4, 5, 4, 3, 5], tags: ['Safe area', 'Strict curfew'], status: 'current', year: 2026, body: 'Good place for first years. Rooms are cleaned daily and the warden is helpful. A bit pricey for single sharing, double sharing is better value.' },
+  ],
+  2: [
+    { by: 'Kunal', overall: 5, r: [4, 5, 4, 5, 5, 5], tags: ['Great food', 'Good Wi-Fi', 'Helpful owner'], status: 'current', year: 2026, body: 'Best food I have had in any PG in North Campus, they even make paratha on Sundays. Wi-Fi is fast enough for online classes and the owner fixes things quickly.', photo: 1 },
+    { by: 'Dev', overall: 4, r: [3, 5, 4, 4, 5, 4], tags: ['Great food', 'Noisy'], status: 'past', year: 2025, body: 'Value for money is great. Gets noisy on weekends because the rooms face the lane, so bring earplugs if you sleep early.' },
+  ],
+  6: [
+    { by: 'Arjun', overall: 4, r: [4, 3, 4, 4, 5, 4], tags: ['Quiet for study', 'Water issues'], status: 'past', year: 2024, body: 'Cheapest decent place near KMC. Reading room open all night is a big plus. In May the water supply was patchy for a couple of weeks.' },
+  ],
+};
+const avg = (xs: number[]) => Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10;
+function summarize(items: Review[]): ReviewSummary {
+  const categories: ReviewSummary['categories'] = {};
+  for (const c of REVIEW_CATEGORIES) { const v = items.map((r) => r.ratings[c]).filter((n): n is number => !!n); if (v.length) categories[c] = avg(v); }
+  const n: Record<string, number> = {};
+  for (const r of items) for (const t of r.tags) n[t] = (n[t] || 0) + 1;
+  return { count: items.length, overall: avg(items.map((r) => r.overall)), categories, tags: Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([tag, count]) => ({ tag, count })) };
+}
+const reviewsOf = (i: number): Review[] => (REVIEWS[i] ?? []).map((x, k) => mapReview({
+  id: `${SAMPLE_PREFIX}r${i}-${k}`, overall: x.overall, tags: x.tags, stay_status: x.status, stay_year: x.year, body: x.body, is_approved: 1,
+  ratings: Object.fromEntries(REVIEW_CATEGORIES.map((c, j) => [c, x.r[j]]).filter(([, v]) => v != null)),
+  photos: x.photo == null ? [] : [BED[(x.photo + 5) % 8]], created_at: `${x.year}-0${k + 3}-15T10:00:00Z`, author: { display_name: x.by },
 }));
+
+export const SAMPLE_STAYS: Stay[] = raw.map((r, i) => {
+  const reviews = reviewsOf(i + 1);
+  return mapStay({
+    id: `${SAMPLE_PREFIX}${i + 1}`, lister_id: '', is_approved: 1, insight: INSIGHT, ...r, lister: { display_name: r.name, lister_type: r.lister_type },
+    rating: reviews.length ? summarize(reviews).overall : null, review_count: reviews.length,
+  });
+});
+
+/** Example reviews for a sample listing, in the shape the reviews API returns. */
+export function sampleReviews(id: string): { summary: ReviewSummary; items: Review[]; mine: null } {
+  const items = reviewsOf(Number(id.slice(SAMPLE_PREFIX.length)));
+  return { summary: summarize(items), items, mine: null };
+}
 
 export const sampleStay = (id: string) => SAMPLE_STAYS.find((s) => s.id === id) ?? null;
 
