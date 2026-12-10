@@ -2,7 +2,7 @@ import { Fragment, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { insightLine, SHARING_LABEL, TYPE_LABEL, type Insight, type Sharing, type StayType } from '../../lib/stays';
+import { insightLine, PLACE_TYPES, SHARING_LABEL, TYPE_LABEL, type Insight, type Sharing, type StayType } from '../../lib/stays';
 import { StaysService } from '../../services/staysService';
 import { CollegePicker, type CollegeValue } from '../onboarding/CollegePicker';
 import { Sheet } from '../ui/Sheet';
@@ -74,7 +74,7 @@ export function RentReportSheet({ onClose, initial }: Props) {
           </div>
           <fieldset>
             <legend className="mb-1 text-[13px] font-semibold text-ink">Type</legend>
-            <div className="flex flex-wrap gap-2">{(Object.keys(TYPE_LABEL) as StayType[]).map((t) => <Fragment key={t}><Chip selected={type === t} onToggle={() => setType(t)}>{TYPE_LABEL[t]}</Chip></Fragment>)}</div>
+            <div className="flex flex-wrap gap-2">{PLACE_TYPES.map((t) => <Fragment key={t}><Chip selected={type === t} onToggle={() => setType(t)}>{TYPE_LABEL[t]}</Chip></Fragment>)}</div>
           </fieldset>
           <fieldset>
             <legend className="mb-1 text-[13px] font-semibold text-ink">Sharing</legend>

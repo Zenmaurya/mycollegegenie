@@ -3,13 +3,19 @@
  */
 export const STAY_REPORT_REASONS = ['Fake listing', 'Wrong price', 'Broker spam', 'Unsafe', 'Other'] as const;
 
-export type StayType = 'pg' | 'room' | 'flat';
+export type PlaceType = 'pg' | 'room' | 'flat';
+/** 'roommate' is a student with a place looking for someone to share it. */
+export type StayType = PlaceType | 'roommate';
 export type Gender = 'girls' | 'boys' | 'coed';
 export type Sharing = 'single' | 'double' | 'triple';
 export type ListerType = 'owner' | 'student' | 'broker';
 export type Badge = 'great' | 'fair' | 'above';
 
-export const TYPE_LABEL: Record<StayType, string> = { pg: 'PG', room: 'Room', flat: 'Flat' };
+export const TYPE_LABEL: Record<StayType, string> = { pg: 'PG', room: 'Room', flat: 'Flat', roommate: 'Roommate' };
+export const PLACE_TYPES: PlaceType[] = ['pg', 'room', 'flat'];
+// keep in sync with HABITS in backend/src/utils/stays.js
+export const HABITS = ['Non-smoker', 'Vegetarian', 'Early riser', 'Night owl', 'Studious'] as const;
+export const stayHeading = (s: { type: StayType; area: string }) => (s.type === 'roommate' ? `Roommate wanted in ${s.area}` : `${TYPE_LABEL[s.type]} in ${s.area}`);
 export const GENDER_LABEL: Record<Gender, string> = { girls: 'Girls', boys: 'Boys', coed: 'Co-ed' };
 export const SHARING_LABEL: Record<Sharing, string> = { single: 'Single', double: 'Double', triple: 'Triple+' };
 export const LISTER_LABEL: Record<ListerType, string> = { owner: 'Owner', student: 'Student', broker: 'Broker' };
@@ -21,6 +27,8 @@ export interface Stay {
   area: string; genderFor: Gender; rooms: Room[]; deposit: number | null; meals: boolean; amenities: string[];
   rules: Record<string, unknown>; photos: string[]; description: string; availableFrom: string; createdAt: string;
   minRent: number | null; badge: Badge | null; isApproved: boolean; isHidden: boolean;
+  /** Approximate map pin set by the lister; null when none. */
+  lat: number | null; lng: number | null;
   /** ISO timestamp; the admin approve call echoes it so a stay edited after review is not approved by mistake. */
   updatedAt: string;
   /** Detail only. phone is '' unless the API sent it (opted in + logged in). */
@@ -55,6 +63,8 @@ export function mapStay(raw: any): Stay {
     updatedAt: raw.updated_at || '',
     minRent: raw.min_rent == null ? cheapestRoom(rooms)?.rent ?? null : Number(raw.min_rent),
     isApproved: Boolean(raw.is_approved),
+    lat: raw.lat == null ? null : Number(raw.lat),
+    lng: raw.lng == null ? null : Number(raw.lng),
     isHidden: Boolean(raw.is_hidden),
     badge: raw.badge === 'great' || raw.badge === 'fair' || raw.badge === 'above' ? raw.badge : null,
     phone: raw.phone || '',
@@ -85,12 +95,12 @@ export const MAX_PHOTOS = 10;
 export interface StayDraft {
   listerType: ListerType | ''; type: StayType | ''; title: string; collegeId: string; collegeName: string; area: string; genderFor: Gender | '';
   rooms: Room[]; deposit: string; meals: boolean; availableFrom: string; amenities: string[];
-  curfew: string; guestsAllowed: boolean; nonVeg: boolean; photos: string[]; description: string; phone: string; phoneVisible: boolean;
+  curfew: string; guestsAllowed: boolean; nonVeg: boolean; photos: string[]; description: string; phone: string; phoneVisible: boolean; habits: string[]; lat: number | null; lng: number | null;
 }
 
 export const emptyDraft = (): StayDraft => ({
   listerType: '', type: '', title: '', collegeId: '', collegeName: '', area: '', genderFor: '', rooms: [], deposit: '', meals: false, availableFrom: '',
-  amenities: [], curfew: '', guestsAllowed: true, nonVeg: true, photos: [], description: '', phone: '', phoneVisible: true,
+  amenities: [], curfew: '', guestsAllowed: true, nonVeg: true, photos: [], description: '', phone: '', phoneVisible: true, habits: [], lat: null, lng: null,
 });
 
 const isRent = (n: number) => Number.isInteger(n) && n >= 1000 && n <= 60000;
@@ -98,19 +108,22 @@ const PHOTO_URL = /^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//;
 
 /** One check per wizard step (Preview has none). Mirrors backend validateStay (utils/stays.js). The phone is optional (chat is the main contact path). */
 const STEP_CHECKS: ((d: StayDraft) => string | null)[] = [
-  (d) => (['owner', 'student', 'broker'].includes(d.listerType) ? null : 'Pick who you are'),
-  (d) => (!['pg', 'room', 'flat'].includes(d.type) ? 'Pick the type of place'
+  (d) => (!['owner', 'student', 'broker'].includes(d.listerType) ? 'Pick who you are'
+    : d.type === 'roommate' && d.listerType !== 'student' ? 'Only a student living there can post for a roommate' : null),
+  (d) => (!(d.type in TYPE_LABEL) ? 'Pick the type of place'
     : d.title.trim().length < 5 || d.title.trim().length > 120 ? 'Title must be 5-120 characters'
     : d.area.trim().length < 2 || d.area.trim().length > 120 ? 'Area must be 2-120 characters'
     : !['girls', 'boys', 'coed'].includes(d.genderFor) ? 'Pick who it is for' : null),
   (d) => {
     if (d.rooms.length < 1 || d.rooms.length > 4) return 'Add 1-4 room options';
+    if (d.type === 'roommate' && (d.rooms.length !== 1 || d.rooms[0].sharing === 'single')) return 'Pick one shared room: double or triple';
     if (!d.rooms.every((r) => ['single', 'double', 'triple'].includes(r.sharing) && isRent(r.rent))) return 'Rent must be a whole number between 1000 and 60000';
     if (d.deposit.trim() && !(/^\d+$/.test(d.deposit.trim()) && Number(d.deposit) <= 500000)) return 'Invalid deposit';
     return d.availableFrom && Number.isNaN(Date.parse(d.availableFrom)) ? 'Invalid available date' : null;
   },
-  (d) => (d.description.trim().length > 2000 ? 'Description too long (max 2000)' : null),
-  (d) => (d.photos.length < 3 || d.photos.length > MAX_PHOTOS ? 'Add 3-10 photos' : d.photos.every((p) => PHOTO_URL.test(p)) ? null : 'Invalid photo URL'),
+  (d) => (d.description.trim().length > 2000 ? 'Description too long (max 2000)'
+    : d.type === 'roommate' && d.description.trim().length < 10 ? 'Tell a bit about yourself (10 characters or more)' : null),
+  (d) => (d.photos.length < (d.type === 'roommate' ? 0 : 3) || d.photos.length > MAX_PHOTOS ? 'Add 3-10 photos' : d.photos.every((p) => PHOTO_URL.test(p)) ? null : 'Invalid photo URL'),
   (d) => (!d.phone || /^[6-9]\d{9}$/.test(d.phone) ? null : 'Enter a valid 10-digit mobile number'),
 ];
 
@@ -127,8 +140,11 @@ export function draftToPayload(d: StayDraft) {
     type: d.type, lister_type: d.listerType, title: d.title.trim(), area: d.area.trim(), gender_for: d.genderFor,
     college_id: d.collegeId || null, rooms: d.rooms.map((r) => ({ sharing: r.sharing, rent: r.rent, ac: r.ac })),
     deposit: d.deposit.trim() ? Number(d.deposit) : null, meals: d.meals, amenities: d.amenities,
-    rules: { ...(d.curfew ? { curfew: d.curfew } : {}), guests_allowed: d.guestsAllowed, non_veg: d.nonVeg },
+    rules: d.type === 'roommate' ? { habits: d.habits }
+      : { ...(d.curfew ? { curfew: d.curfew } : {}), guests_allowed: d.guestsAllowed, non_veg: d.nonVeg },
     photos: d.photos, description: d.description.trim() || null, phone: d.phone || null, phone_visible: !!d.phone && d.phoneVisible, available_from: d.availableFrom || null,
+    // roommate posts never carry a pin (the API drops it too)
+    lat: d.type === 'roommate' ? null : d.lat, lng: d.type === 'roommate' ? null : d.lng,
   };
 }
 
@@ -136,5 +152,5 @@ export const stayToDraft = (s: Stay): StayDraft => ({
   listerType: s.listerType, type: s.type, title: s.title, collegeId: s.collegeId ?? '', collegeName: s.collegeName, area: s.area, genderFor: s.genderFor,
   rooms: s.rooms, deposit: s.deposit == null ? '' : String(s.deposit), meals: s.meals, availableFrom: s.availableFrom, amenities: s.amenities,
   curfew: typeof s.rules.curfew === 'string' ? s.rules.curfew : '', guestsAllowed: s.rules.guests_allowed !== false, nonVeg: s.rules.non_veg !== false,
-  photos: s.photos, description: s.description, phone: s.phone, phoneVisible: s.phoneVisible,
+  photos: s.photos, description: s.description, phone: s.phone, phoneVisible: s.phoneVisible, habits: Array.isArray(s.rules.habits) ? (s.rules.habits as string[]) : [], lat: s.lat, lng: s.lng,
 });
