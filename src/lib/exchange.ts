@@ -76,6 +76,9 @@ export function priceLabel(i: Pick<Listing, 'type' | 'price' | 'rentPeriod'>): s
   return i.type === 'Rent' && i.rentPeriod && PERIOD[i.rentPeriod] ? `${p}/${PERIOD[i.rentPeriod]}` : p;
 }
 
+/** "3d ago" for recent times, a plain date ("30 Jun") for older ones, from timeAgo's output. */
+export const agoText = (t: string): string => (!t ? '' : t === 'now' ? 'just now' : /^\d+[mhd]$/.test(t) ? `${t} ago` : t);
+
 export const typeLabel = (t: ExchangeType | string): string => (t === 'Donate' ? 'Free' : t);
 
 /** Card badge text; Reserved wins over Price drop over Just listed. */

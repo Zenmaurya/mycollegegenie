@@ -6,13 +6,14 @@ import { Helmet } from 'react-helmet-async';
 import { ArrowLeft, Flag, Heart, MessageCircle, Package, Pencil, Phone, Share2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
-import { CONDITION_LABEL, formatPrice, priceLabel, typeLabel, type Listing } from '../../lib/exchange';
+import { agoText, CONDITION_LABEL, formatPrice, priceLabel, typeLabel, type Listing } from '../../lib/exchange';
 import { timeAgo } from '../../lib/feed';
 import { ExchangeService } from '../../services/exchangeService';
 import { ProfileService } from '../../services/profileService';
 import { ItemCard } from '../../components/exchange/ItemCard';
 import { AllPhotos, Gallery } from '../../components/ui/PhotoGallery';
 import { toggleSavedItem, useSavedItems } from '../../lib/savedStays';
+import { isSampleItem, sampleItem } from '../../lib/sampleExchange';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { InboxService } from '../../services/inboxService';
 import { ReportSheet } from '../../components/communities/ReportSheet';
@@ -27,7 +28,7 @@ import { Skeleton } from '../../components/ui/skeleton';
 const QUICK = ['Is this available?', 'Lowest price?'];
 const humanize = (k: string) => k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const detailValue = (v: unknown) => (v === true ? 'Yes' : v === false ? 'No' : String(v));
-const card = 'space-y-3 rounded-card border border-line bg-surface p-5 shadow-card';
+const card = 'space-y-3 md:rounded-card md:border md:border-line md:bg-surface md:p-5 md:shadow-card';
 const bar = 'inline-flex min-h-11 items-center gap-2 rounded-sm px-3 text-[14px] font-semibold text-ink underline-offset-2 hover:bg-surface hover:underline focus-visible:outline-2 focus-visible:outline-brand';
 const SAFETY = ['Meet in a public spot on campus, like the canteen or library.', 'Check the item before you pay.', 'Never pay in advance or share OTPs.'];
 const btn = 'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-sm border border-ink bg-surface px-4 text-[15px] font-semibold text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand';
@@ -47,8 +48,9 @@ export function ExchangeItemPage() {
 
   // Logged-in state decides whether phone comes back, so it is part of the key.
   const key = ['exchange-item', id, user?.id ?? 'anon'];
-  const q = useQuery({ queryKey: key, queryFn: () => ExchangeService.get(id), retry: false });
-  const item: Listing | undefined = q.data;
+  const sample = isSampleItem(id);
+  const q = useQuery({ queryKey: key, queryFn: () => ExchangeService.get(id), retry: false, enabled: !sample });
+  const item: Listing | undefined = sample ? sampleItem(id) ?? undefined : q.data;
   const sellerUsername = item?.sellerUsername ?? null;
   const others = useQuery({
     queryKey: ['exchange-seller-items', sellerUsername],
@@ -124,21 +126,23 @@ export function ExchangeItemPage() {
   };
 
   const digits = item.phone.replace(/\D/g, '').slice(-10);
-  const contact = deleted ? null : item.isMine ? (
+  const contact = deleted ? null : sample ? (
+    <p className="col-span-2 rounded-sm border border-dashed border-line p-3 text-center text-[14px] text-ink-muted">Sample listing. It can't be contacted.</p>
+  ) : item.isMine ? (
     <>
       <Link to={`/exchange/${item.id}/edit`} className={btn}><Pencil className="h-5 w-5" aria-hidden /> Edit</Link>
-      {sold && <Button variant="secondary" className="flex-1" loading={busy} onClick={() => void setStatus('active')}>Relist</Button>}
-      {!sold && <Button variant="secondary" className="flex-1" loading={busy} onClick={() => void setStatus(item.status === 'reserved' ? 'active' : 'reserved')}>{item.status === 'reserved' ? 'Mark available' : 'Mark reserved'}</Button>}
-      {!sold && <Button variant="secondary" className="flex-1" loading={busy} onClick={() => void setStatus('sold')}>Mark sold</Button>}
-      <Button variant="danger" className="flex-1" disabled={busy} onClick={() => setConfirmDelete(true)}>Delete</Button>
+      {sold && <Button variant="secondary" loading={busy} onClick={() => void setStatus('active')}>Relist</Button>}
+      {!sold && <Button variant="secondary" loading={busy} onClick={() => void setStatus(item.status === 'reserved' ? 'active' : 'reserved')}>{item.status === 'reserved' ? 'Mark available' : 'Mark reserved'}</Button>}
+      {!sold && <Button variant="secondary" loading={busy} onClick={() => void setStatus('sold')}>Mark sold</Button>}
+      <Button variant="danger" disabled={busy} onClick={() => setConfirmDelete(true)}>Delete</Button>
     </>
   ) : sold ? (
-    <p className="flex-1 text-center text-[15px] font-semibold text-ink-muted">This item has been sold</p>
+    <p className="col-span-2 text-center text-[15px] font-semibold text-ink-muted">This item has been sold</p>
   ) : !user ? (
-    <Button className="flex-1" onClick={toLogin}>Log in to message</Button>
+    <Button className="col-span-2" onClick={toLogin}>Log in to message</Button>
   ) : (
     <>
-      <MessageButton target={{ listingType: 'exchange', listingId: item.id }} className="flex-1" />
+      <MessageButton target={{ listingType: 'exchange', listingId: item.id }} className="col-span-2" />
       {item.phone && <>
         <a href={`tel:${item.phone}`} className={btn}><Phone className="h-5 w-5" aria-hidden /> Call</a>
         <a href={`https://wa.me/91${digits}`} target="_blank" rel="noopener noreferrer" className={btn}><MessageCircle className="h-5 w-5" aria-hidden /> WhatsApp</a>
@@ -146,7 +150,7 @@ export function ExchangeItemPage() {
     </>
   );
 
-  const quickReplies = !item.isMine && !sold && !deleted && (
+  const quickReplies = !item.isMine && !sold && !deleted && !sample && (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Quick replies">
       {QUICK.map((t) => (
         <button key={t} type="button" disabled={busy} onClick={() => void quick(t)} className="min-h-11 shrink-0 whitespace-nowrap rounded-full border border-line bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50">{t}</button>
@@ -156,7 +160,8 @@ export function ExchangeItemPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-4 pb-40 sm:px-6 md:pb-10">
-      <Helmet><title>{`${item.title} | MyCollegeGenie`}</title></Helmet>
+      <Helmet><title>{`${item.title} | MyCollegeGenie`}</title>{sample && <meta name="robots" content="noindex" />}</Helmet>
+      {sample && <p role="note" className="rounded-card border border-dashed border-line p-4 text-[15px] text-ink"><span className="font-semibold">Sample listing.</span> This shows how an item will look on Campus Exchange. It is not a real item and can't be contacted. <Link to="/exchange/sell" className="font-semibold underline underline-offset-2">List your item</Link></p>}
       {sold && <p role="status" className="rounded-sm border border-line bg-surface p-3 text-[15px] font-semibold text-ink">Sold. This item is no longer available.</p>}
       {deleted && <p role="status" className="rounded-sm border border-line bg-surface p-3 text-[15px] font-semibold text-ink">You deleted this listing.</p>}
       {item.isHidden && !deleted && (item.isMine || isStaff) && <p role="status" className="rounded-sm border border-line bg-surface p-3 text-[15px] font-semibold text-ink">Hidden by moderators</p>}
@@ -164,9 +169,9 @@ export function ExchangeItemPage() {
         <Link to="/exchange" className={bar}><ArrowLeft className="h-4 w-4" aria-hidden /> Exchange</Link>
         <div className="flex gap-1">
           <button type="button" onClick={() => void share()} className={bar}><Share2 className="h-4 w-4" aria-hidden /> Share</button>
-          <button type="button" onClick={() => toggleSavedItem(item.id)} aria-pressed={savedIds.includes(item.id)} className={bar}>
+          {!sample && <button type="button" onClick={() => toggleSavedItem(item.id)} aria-pressed={savedIds.includes(item.id)} className={bar}>
             <Heart className="h-4 w-4" aria-hidden style={savedIds.includes(item.id) ? { fill: 'var(--color-brand)', color: 'var(--color-brand)' } : undefined} /> {savedIds.includes(item.id) ? 'Saved' : 'Save'}
-          </button>
+          </button>}
         </div>
       </div>
       {item.photos.length
@@ -176,7 +181,12 @@ export function ExchangeItemPage() {
       <header className="space-y-1">
         <p className="text-[13px] text-ink-muted">{item.category} · {typeLabel(item.type)}</p>
         <h1 className="text-[26px] font-semibold leading-tight text-ink">{item.title}</h1>
-        <p className="text-[13px] text-ink-muted">{[place, timeAgo(item.createdAt) && `Posted ${timeAgo(item.createdAt)} ago`].filter(Boolean).join(' · ')}</p>
+        <p className="text-[13px] text-ink-muted">{[place, timeAgo(item.createdAt) && `Posted ${agoText(timeAgo(item.createdAt))}`].filter(Boolean).join(' · ')}</p>
+        <p className="flex flex-wrap items-baseline gap-x-2 pt-2 md:hidden">
+          <span className="text-[26px] font-bold leading-tight text-ink">{priceLabel(item)}</span>
+          {dropped && <span className="text-[15px] text-ink-muted line-through">{formatPrice(item.lastPrice as number)}</span>}
+          {item.condition && <span className="text-[14px] text-ink-muted">· {CONDITION_LABEL[item.condition] ?? item.condition}</span>}
+        </p>
       </header>
 
       <div className="grid gap-10 md:grid-cols-[1fr_360px]">
@@ -232,18 +242,18 @@ export function ExchangeItemPage() {
 
         <aside className="space-y-4 md:sticky md:top-24 md:self-start">
           <div className={card}>
-            <p className="text-[28px] font-bold leading-none text-ink">
+            <p className="hidden text-[28px] font-bold leading-none text-ink md:block">
               {priceLabel(item)}
               {dropped && <span className="ml-2 text-[15px] font-normal text-ink-muted line-through">{formatPrice(item.lastPrice as number)}</span>}
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="hidden flex-wrap gap-2 md:flex">
               {item.condition && <Badge>{CONDITION_LABEL[item.condition] ?? item.condition}</Badge>}
               {dropped && <Badge tone="success">Price drop</Badge>}
               {item.status === 'reserved' && <Badge>Reserved</Badge>}
             </div>
-            <div className="hidden flex-wrap gap-2 md:flex">{contact}</div>
+            <div className="hidden grid-cols-2 gap-2 md:grid">{contact}</div>
             {quickReplies && <div className="hidden md:block">{quickReplies}</div>}
-            {!item.isMine && <div className="border-t border-line pt-3"><Button variant="ghost" onClick={needLogin(() => setSheet('report'))}><Flag className="h-5 w-5" aria-hidden /> Report</Button></div>}
+            {!item.isMine && !sample && <div className="border-t border-line pt-3"><Button variant="ghost" onClick={needLogin(() => setSheet('report'))}><Flag className="h-5 w-5" aria-hidden /> Report</Button></div>}
           </div>
 
         </aside>
@@ -252,7 +262,7 @@ export function ExchangeItemPage() {
       {!deleted && createPortal(
         <div className="fixed inset-x-0 bottom-16 z-50 space-y-2 border-t border-line bg-surface p-3 md:hidden">
           {quickReplies && <div className="scrollbar-hide overflow-x-auto">{quickReplies}</div>}
-          <div className="flex flex-wrap gap-2">{contact}</div>
+          <div className="grid grid-cols-2 gap-2">{contact}</div>
         </div>, document.body)}
 
       {sheet === 'report' && <Fragment key={item.id}><ReportSheet open onClose={() => setSheet(null)} itemType="exchange" itemId={item.id} title="Report this item" /></Fragment>}
