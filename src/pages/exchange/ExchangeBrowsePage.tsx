@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
@@ -13,7 +13,7 @@ import { useSavedItems } from '../../lib/savedStays';
 import { ExchangeService, type ExchangeFilters } from '../../services/exchangeService';
 import { ItemCard } from '../../components/exchange/ItemCard';
 import { CollegePicker, type CollegeValue } from '../../components/onboarding/CollegePicker';
-import { Chip } from '../../components/ui/Chip';
+import { FilterChips } from '../../components/ui/FilterChips';
 import { Sheet } from '../../components/ui/Sheet';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/skeleton';
@@ -141,7 +141,6 @@ export function ExchangeBrowsePage() {
   const chips: { key: string; label: string }[] = [];
   if (q) chips.push({ key: 'q', label: `"${q}"` });
   if (type) chips.push({ key: 'type', label: TYPE_CHIPS.find((t) => t.v === type)?.l ?? type });
-  if (category) chips.push({ key: 'category', label: category });
   if (sort) chips.push({ key: 'sort', label: SORT_CHOICES.find((s) => s.v === sort)?.l ?? sort });
   const filterCount = (type ? 1 : 0) + (sort ? 1 : 0);
   const near = college ? `Near ${collegeName || 'my college'}` : 'All of DU';
@@ -157,7 +156,7 @@ export function ExchangeBrowsePage() {
   const sellLink = <Link to="/exchange/sell" className="inline-flex min-h-11 items-center rounded-sm bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-brand">Sell something</Link>;
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] pb-8">
+    <div className="mx-auto w-full max-w-[1600px] pb-24 md:pb-8">
       <Helmet><title>Campus Exchange: buy, sell and rent on campus | MyCollegeGenie</title></Helmet>
 
       <div className="sticky top-14 z-20 border-b border-line bg-canvas">
@@ -187,11 +186,11 @@ export function ExchangeBrowsePage() {
             <SlidersHorizontal className="h-5 w-5" aria-hidden />
             {filterCount > 0 && <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[11px] font-bold text-canvas">{filterCount}</span>}
           </button>
-          <Link to="/exchange/sell" className={`${sellBtn} hidden md:inline-flex`}><Plus className="h-5 w-5" strokeWidth={2.5} aria-hidden /> Sell</Link>
+          <Link to="/exchange/sell" className={`${sellBtn} hidden min-h-12 md:inline-flex`}><Plus className="h-5 w-5" strokeWidth={2.5} aria-hidden /> Sell</Link>
         </div>
 
         <div className="flex items-end gap-4 px-4 pt-3 sm:px-6">
-          <nav aria-label="Categories" className="scrollbar-hide -mb-px flex min-w-0 flex-1 gap-7 overflow-x-auto sm:gap-8">
+          <nav aria-label="Categories" className="scrollbar-hide -mb-px flex min-w-0 flex-1 gap-6 overflow-x-auto pr-8 [mask-image:linear-gradient(to_right,#000_calc(100%-48px),transparent)] lg:gap-8">
             {[{ id: '', label: 'All', icon: LayoutGrid }, { id: 'saved', label: 'Saved', icon: Heart }, ...EXCHANGE_CATEGORIES.map((c) => ({ id: c as string, label: SHORT[c] ?? c, icon: CATEGORY_ICON[c] ?? Package }))].map(({ id, label, icon: Icon }) => {
               const on = id === 'saved' ? savedOnly : id ? category === id && !savedOnly : !category && !savedOnly;
               return (
@@ -211,15 +210,9 @@ export function ExchangeBrowsePage() {
       </div>
 
       <div className="space-y-10 px-4 pt-5 sm:px-6">
-        {chips.length > 0 && !savedOnly && (
-          <div className="scrollbar-hide -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Filters on">
-            {chips.map((c) => <Fragment key={c.key}><Chip selected removable onRemove={() => set({ [c.key]: '' })}>{c.label}</Chip></Fragment>)}
-            <button type="button" onClick={clearAll} className={`${textBtn} shrink-0 text-[14px]`}>Clear all</button>
-          </div>
-        )}
-
         {showResults || savedOnly ? (
           <section aria-labelledby="ex-heading" className="space-y-5">
+            {!savedOnly && <FilterChips items={chips} onRemove={(k) => set({ [k]: '' })} onClear={clearAll} />}
             <div>
               <h1 id="ex-heading" className="text-[22px] font-semibold text-ink">{heading}</h1>
               <p className="min-h-5 text-[14px] text-ink-muted" aria-live="polite">{(savedOnly ? savedReady : results.isSuccess) ? `${total} ${total === 1 ? 'item' : 'items'}` : ''}</p>
