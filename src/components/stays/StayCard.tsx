@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BedDouble, ChevronLeft, ChevronRight, Heart, Users } from 'lucide-react';
 import { badgeLabel, cheapestRoom, formatRent, GENDER_LABEL, LISTER_LABEL, SHARING_LABEL, stayHeading, type Stay } from '../../lib/stays';
 import { toggleSaved, useSavedStays } from '../../lib/savedStays';
+import { isSample } from '../../lib/sampleStays';
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const MAX_CARD_PHOTOS = 5;
@@ -18,7 +19,8 @@ export const StayCard = memo(function StayCard({ stay }: { stay: Stay }) {
   const room = cheapestRoom(stay.rooms);
   const price = badgeLabel(stay.badge);
   const isNew = !!stay.createdAt && Date.now() - new Date(stay.createdAt).getTime() < WEEK;
-  const tag = price && price !== 'Above average' ? price : isNew ? 'New' : null;
+  const sample = isSample(stay.id);
+  const tag = sample ? 'Sample' : price && price !== 'Above average' ? price : isNew ? 'New' : null;
   const mate = stay.type === 'roommate';
   const Icon = mate ? Users : BedDouble;
   const href = `/stays/${stay.id}`;
@@ -43,10 +45,10 @@ export const StayCard = memo(function StayCard({ stay }: { stay: Stay }) {
             : <span className="flex h-full w-full items-center justify-center text-ink-muted"><Icon className="h-12 w-12" aria-hidden /></span>}
         </Link>
         {tag && <span className="pointer-events-none absolute left-3 top-3 rounded-full px-3 py-1 text-[13px] font-semibold shadow-card" style={{ background: '#fff', color: '#222' }}>{tag}</span>}
-        <button type="button" onClick={() => toggleSaved(stay.id)} aria-pressed={saved} aria-label={saved ? `Remove ${name} from saved` : `Save ${name}`}
+        {!sample && <button type="button" onClick={() => toggleSaved(stay.id)} aria-pressed={saved} aria-label={saved ? `Remove ${name} from saved` : `Save ${name}`}
           className="absolute right-1 top-1 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transform-none">
           <Heart className="h-6 w-6 drop-shadow" strokeWidth={2} style={{ color: '#fff', fill: saved ? 'var(--color-brand)' : 'rgba(0,0,0,0.45)' }} aria-hidden />
-        </button>
+        </button>}
         {photos.length > 1 && <>
           {index > 0 && <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className={`${round} left-3`} style={light}><ChevronLeft className="h-4 w-4" aria-hidden /></button>}
           {index < photos.length - 1 && <button type="button" onClick={() => go(1)} aria-label="Next photo" className={`${round} right-3`} style={light}><ChevronRight className="h-4 w-4" aria-hidden /></button>}
