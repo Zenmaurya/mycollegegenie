@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
@@ -15,7 +15,7 @@ import { PriceInsight } from '../../components/stays/PriceInsight';
 import { RentReportSheet } from '../../components/stays/RentReportSheet';
 import { StaysFilters } from '../../components/stays/StaysFilters';
 import { CollegePicker, type CollegeValue } from '../../components/onboarding/CollegePicker';
-import { Chip } from '../../components/ui/Chip';
+import { FilterChips } from '../../components/ui/FilterChips';
 import { Sheet } from '../../components/ui/Sheet';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Skeleton } from '../../components/ui/skeleton';
@@ -223,12 +223,7 @@ export function StaysBrowsePage() {
       </div>
 
       <div className="space-y-4 px-4 pt-5 sm:px-6">
-        {chips.length > 0 && (
-          <div className="scrollbar-hide -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Filters on">
-            {chips.map((c) => <Fragment key={c.key}><Chip selected removable onRemove={() => set({ [c.key]: '' })}>{c.label}</Chip></Fragment>)}
-            <button type="button" onClick={clearFilters} className={`${textBtn} shrink-0 text-[14px]`}>Clear all</button>
-          </div>
-        )}
+        <FilterChips items={chips} onRemove={(k) => set({ [k]: '' })} onClear={clearFilters} />
 
         {!mate && !savedOnly && ((college && collegeName) || area) && <PriceInsight insight={insight.data} placeName={place} sharing={insightSharing} onAdd={openRent} />}
 
