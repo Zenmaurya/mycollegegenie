@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { shouldLoadMore } from '../../lib/feed';
 import { EXCHANGE_CATEGORIES, SORT_CHOICES, TYPE_CHIPS, type Listing } from '../../lib/exchange';
 import { useSavedItems } from '../../lib/savedStays';
+import { SAMPLE_ITEMS, SAMPLE_ITEMS_UNTIL, sampleItemsFor } from '../../lib/sampleExchange';
 import { ExchangeService, type ExchangeFilters } from '../../services/exchangeService';
 import { ItemCard } from '../../components/exchange/ItemCard';
 import { CollegePicker, type CollegeValue } from '../../components/onboarding/CollegePicker';
@@ -153,6 +154,22 @@ export function ExchangeBrowsePage() {
       <Button onClick={onRetry}>Retry</Button>
     </div>
   );
+  // Labelled examples fill the page until real listings arrive; real items always come first.
+  const samples = savedOnly ? [] : showResults
+    ? (results.isSuccess && total < SAMPLE_ITEMS_UNTIL && !hasNextPage ? sampleItemsFor(filters) : [])
+    : (sections.isSuccess && sections.data.picks.length < SAMPLE_ITEMS_UNTIL ? SAMPLE_ITEMS : []);
+  const samplesBlock = samples.length > 0 && (
+    <section aria-labelledby="samples-h" className="space-y-5">
+      <div className="flex flex-col gap-4 rounded-card border border-dashed border-line p-5 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <h2 id="samples-h" className="text-[17px] font-semibold text-ink">Sample listings</h2>
+          <p className="text-[14px] text-ink-muted">Only a few real items here yet. These examples show how listings will look. They are not real and can't be contacted.</p>
+        </div>
+        <Link to="/exchange/sell" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-brand px-5 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-brand">List your item</Link>
+      </div>
+      <ul className={GRID}>{samples.map((i) => <li key={i.id}><ItemCard item={i} /></li>)}</ul>
+    </section>
+  );
   const sellLink = <Link to="/exchange/sell" className="inline-flex min-h-11 items-center rounded-sm bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-brand">Sell something</Link>;
 
   return (
@@ -219,7 +236,7 @@ export function ExchangeBrowsePage() {
             </div>
             {(savedOnly ? !savedReady && !savedItems.length : results.isPending) && skeleton}
             {!savedOnly && results.isError && !items.length && retryBox(() => void results.refetch())}
-            {(savedOnly ? savedReady : results.isSuccess) && items.length === 0 && (
+            {(savedOnly ? savedReady : results.isSuccess) && items.length === 0 && !samples.length && (
               <EmptyState
                 title={savedOnly ? 'No saved items yet' : 'Nothing here yet'}
                 body={savedOnly ? 'Tap the heart on any item to keep it here.' : college ? 'Try all of DU or a different search, or list it yourself.' : 'Try a different search, or list it yourself.'}
@@ -229,6 +246,7 @@ export function ExchangeBrowsePage() {
               />
             )}
             {items.length > 0 && <ul className={GRID}>{items.map((i) => <li key={i.id}><ItemCard item={i} /></li>)}</ul>}
+            {samplesBlock}
             <div ref={sentinel} aria-hidden className="h-1" />
             {isFetchingNextPage && <Skeleton className="h-40 w-full rounded-card" />}
             {!savedOnly && isError && items.length > 0 && <Button variant="secondary" className="mx-auto flex" onClick={() => void fetchNextPage()}>Couldn't load more. Retry</Button>}
@@ -239,7 +257,7 @@ export function ExchangeBrowsePage() {
             {sections.isError && retryBox(() => void sections.refetch())}
             {sections.isSuccess && (
               <>
-                {sections.data.picks.length === 0 && sections.data.free.length === 0 && (
+                {sections.data.picks.length === 0 && sections.data.free.length === 0 && !samples.length && (
                   <EmptyState
                     title="No listings yet"
                     body={college ? 'Nothing near your college so far. Try all of DU, or be the first to list.' : 'Be the first to list something.'}
@@ -266,6 +284,7 @@ export function ExchangeBrowsePage() {
                     </ul>
                   </section>
                 )}
+                {samplesBlock}
                 {sections.data.categories.some((c) => c.count > 0) && (
                   <section aria-labelledby="cat-h" className="space-y-5">
                     <h2 id="cat-h" className="text-[22px] font-semibold text-ink">Browse by category</h2>

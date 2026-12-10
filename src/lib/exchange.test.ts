@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { mapItem, priceLabel, typeLabel, badgeLabel, EXCHANGE_REPORT_REASONS, emptyDraft, exchangeProblem, draftToPayload, itemToDraft, type ExchangeDraft } from './exchange';
+import { agoText, mapItem, priceLabel, typeLabel, badgeLabel, EXCHANGE_REPORT_REASONS, emptyDraft, exchangeProblem, draftToPayload, itemToDraft, type ExchangeDraft } from './exchange';
 
 test('priceLabel: sell, free, rent per period, exchange', () => {
   assert.strictEqual(priceLabel({ type: 'Sell', price: 4000, rentPeriod: null }), '₹4,000');
@@ -80,4 +80,13 @@ test('itemToDraft round-trips and drops unusable old phone formats', () => {
   assert.strictEqual(itemToDraft(mapItem({ id: 4, contact_phone: '12345' })).phone, '');
   assert.strictEqual(mapItem({ id: 5, seller_verified: 1 }).sellerVerified, true);
   assert.strictEqual(mapItem({ id: 5 }).sellerVerified, false);
+});
+
+test('agoText: relative times get "ago", dates do not', () => {
+  assert.strictEqual(agoText('3d'), '3d ago');
+  assert.strictEqual(agoText('45m'), '45m ago');
+  assert.strictEqual(agoText('now'), 'just now');
+  assert.strictEqual(agoText('30 Jun'), '30 Jun');
+  assert.strictEqual(agoText('30 Jun 2025'), '30 Jun 2025');
+  assert.strictEqual(agoText(''), '');
 });
