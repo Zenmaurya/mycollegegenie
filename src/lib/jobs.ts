@@ -38,7 +38,14 @@ export function jobFacts(j: Pick<Job, 'company' | 'location' | 'mode' | 'paid' |
   return [j.company, j.location, MODE_LABEL[j.mode], pay].filter(Boolean).join(' · ');
 }
 
-export const slotsLeft = (j: Pick<Job, 'slots' | 'slotsUsed'>): number | null => (j.slots == null ? null : Math.max(0, j.slots - j.slotsUsed));
+/** Urgency ribbon for the last week of a listing, else null. */
+export function expiryLabel(expiresAt: string, now: Date): string | null {
+  const days = Math.ceil((new Date(expiresAt).getTime() - now.getTime()) / 86_400_000);
+  if (Number.isNaN(days) || days < 0 || days > 7) return null;
+  return days <= 1 ? 'Last day to apply' : `${days} days left`;
+}
+
+export const slotsLeft =(j: Pick<Job, 'slots' | 'slotsUsed'>): number | null => (j.slots == null ? null : Math.max(0, j.slots - j.slotsUsed));
 
 /** What the poster sees for an applicant's status; referrals say Referred, jobs say Shortlisted. */
 export function statusLabel(kind: JobKind, s: AppStatus): string {

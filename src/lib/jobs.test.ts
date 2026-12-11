@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { emptyJobDraft, jobDraftToPayload, jobFacts, jobProblem, JOB_REPORT_REASONS, mapJob, slotsLeft, statusLabel } from './jobs';
+import { emptyJobDraft, expiryLabel, jobDraftToPayload, jobFacts, jobProblem, JOB_REPORT_REASONS, mapJob, slotsLeft, statusLabel } from './jobs';
 
 test('report reasons match the backend', () => {
   assert.deepStrictEqual([...JOB_REPORT_REASONS], ['Asks for money', 'Fake company', 'Misleading pay', 'Spam', 'Other']);
@@ -10,6 +10,15 @@ test('jobFacts shows pay only for jobs/internships, Unpaid when unpaid', () => {
   assert.strictEqual(jobFacts({ company: 'Acme', location: 'Delhi', mode: 'hybrid', paid: true, pay: '₹15k/month', kind: 'internship' }), 'Acme · Delhi · Hybrid · ₹15k/month');
   assert.strictEqual(jobFacts({ company: 'Acme', location: '', mode: 'remote', paid: false, pay: null, kind: 'internship' }), 'Acme · Remote · Unpaid');
   assert.strictEqual(jobFacts({ company: 'Acme', location: '', mode: 'remote', paid: true, pay: 'x', kind: 'referral' }), 'Acme · Remote');
+});
+
+test('expiryLabel only shows in the last week', () => {
+  const now = new Date('2026-12-11T10:00:00Z');
+  assert.strictEqual(expiryLabel('2026-12-11T20:00:00Z', now), 'Last day to apply');
+  assert.strictEqual(expiryLabel('2026-12-11T10:00:00Z', now), 'Last day to apply');
+  assert.strictEqual(expiryLabel('2026-12-15T10:00:00Z', now), '4 days left');
+  assert.strictEqual(expiryLabel('2026-12-30T10:00:00Z', now), null);
+  assert.strictEqual(expiryLabel('2026-12-01T10:00:00Z', now), null);
 });
 
 test('slotsLeft and statusLabel', () => {

@@ -27,7 +27,7 @@ import { ItemCard } from '../components/exchange/ItemCard';
 import { CommunityCard } from '../components/communities/CommunityCard';
 import { EventCard } from '../components/events/EventCard';
 import { PersonCard } from '../components/people/PersonCard';
-import { JobRow } from './jobs/JobsBrowsePage';
+import { JobCard } from '../components/jobs/JobCard';
 import { Tabs } from '../components/ui/Tabs';
 import { Chip } from '../components/ui/Chip';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -142,7 +142,7 @@ export function SearchPage() {
     stays: section(stays, GRID, (s) => <StayCard stay={s} />),
     exchange: section(exchange, TIGHT_GRID, (i) => <ItemCard item={i} />),
     events: section(events, GRID, (e) => <EventCard event={e} now={now} onToggleInterest={onToggleInterest} />),
-    jobs: section(jobs, LIST, (j) => <JobRow job={j} />),
+    jobs: section(jobs, GRID, (j) => <JobCard job={j} now={now} />),
   };
 
   const shown = TYPES.filter((t) => on(t.id) && (t.id !== 'people' || !!user)).map((t) => ({ ...t, ...sections[t.id as keyof typeof sections] }));
