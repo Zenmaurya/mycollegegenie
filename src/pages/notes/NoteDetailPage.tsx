@@ -97,7 +97,8 @@ export function NoteDetailPage() {
     return <EmptyState title="This resource isn't available" body="It may have been removed or is waiting for approval." action={<Link to="/notes" className="font-semibold text-brand hover:underline">Browse notes</Link>} />;
   }
 
-  const facts = [note.type, note.year, note.pageCount ? `${note.pageCount} pages` : '', note.uploadDate && `Uploaded ${note.uploadDate}`].filter(Boolean).join(' · ');
+  const isPlaylist = note.type === 'Playlist';
+  const facts = [isPlaylist ? 'YouTube playlist' : note.type, note.year, note.pageCount ? `${note.pageCount} pages` : '', note.uploadDate && `Uploaded ${note.uploadDate}`].filter(Boolean).join(' · ');
   const crumbs = [note.course && courseShort(note.course), note.semester ? `Sem ${note.semester}` : '', note.subjectCode].filter(Boolean).join(' › ');
   const stats = [note.ratingAvg != null ? `★ ${note.ratingAvg.toFixed(1)} (${note.ratingCount})` : '', note.downloads ? `Helped ${note.downloads}` : ''].filter(Boolean).join(' · ');
 
@@ -105,7 +106,12 @@ export function NoteDetailPage() {
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-4 pb-40 md:pb-4">
       <Helmet><title>{`${note.title} | MyCollegeGenie`}</title></Helmet>
       <header className="space-y-1">
-        {crumbs && <p className="text-[13px] text-ink-muted">{crumbs}</p>}
+        {(crumbs || isPlaylist) && (
+          <p className="text-[13px] text-ink-muted">
+            {isPlaylist && <><Link to="/playlists" className="font-semibold text-brand hover:underline">Playlists</Link>{crumbs && ' › '}</>}
+            {crumbs}
+          </p>
+        )}
         <h1 className="text-[22px] font-bold leading-tight text-ink">{note.title}</h1>
         <p className="text-[13px] text-ink-muted">{facts}</p>
         {!!note.extraCourses?.length && <p className="text-[13px] text-ink-muted">Also for: {extraCoursesLabel(note.extraCourses)}</p>}
@@ -123,8 +129,8 @@ export function NoteDetailPage() {
             <div className="relative overflow-hidden rounded-card border border-line bg-surface">
               {note.thumbnailUrl && <img src={note.thumbnailUrl} alt="" className="aspect-[16/9] max-h-[420px] w-full object-cover object-top" />}
               <div className={`${note.thumbnailUrl ? 'absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface via-surface/95 to-transparent pt-16' : ''} p-4 text-center`}>
-                <p className="text-[17px] font-bold text-ink">Log in free to open the full {note.type === 'PYQ' ? 'paper' : 'file'}</p>
-                <p className="mb-3 text-[13px] text-ink-muted">Takes 10 seconds. Download, save and rate it.</p>
+                <p className="text-[17px] font-bold text-ink">{isPlaylist ? 'Log in free to watch this playlist' : `Log in free to open the full ${note.type === 'PYQ' ? 'paper' : 'file'}`}</p>
+                <p className="mb-3 text-[13px] text-ink-muted">{isPlaylist ? 'Takes 10 seconds. Save and rate it too.' : 'Takes 10 seconds. Download, save and rate it.'}</p>
                 <Link to="/login" state={{ from: { pathname: `/notes/${note.id}` } }} className="inline-flex min-h-11 items-center rounded-full bg-brand px-6 text-[15px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-brand">Log in to view</Link>
               </div>
             </div>
@@ -138,7 +144,7 @@ export function NoteDetailPage() {
           <div role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === 'about' && (
               <div className="space-y-3 py-3">
-                <p className="whitespace-pre-line text-[15px] text-ink">{note.description || 'No description yet.'}</p>
+                {(note.description || !isPlaylist) && <p className="whitespace-pre-line text-[15px] text-ink">{note.description || 'No description yet.'}</p>}
                 {note.tags.length > 0 && <p className="text-[13px] text-ink-muted">{note.tags.map((t) => `#${t}`).join(' ')}</p>}
                 <p className="text-[13px] text-ink-muted">Uploaded by <UserLink username={note.uploaderUsername} className="font-semibold text-ink">{note.uploader || 'a student'}</UserLink></p>
               </div>

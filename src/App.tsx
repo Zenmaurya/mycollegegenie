@@ -369,6 +369,8 @@ function AppContent() {
               <Route path="/notes/upload" element={<NotesUploadPage />} />
               <Route path="/notes/bulk-upload" element={<NotesBulkUploadPage />} />
               <Route path="/notes/:id" element={<NoteDetailPage />} />
+              {/* Same page; own path so the sidebar keeps "Playlists" highlighted */}
+              <Route path="/playlists/:id" element={<NoteDetailPage />} />
 
               <Route path="/playlists" element={
                 <PlaylistPage

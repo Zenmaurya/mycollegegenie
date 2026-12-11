@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Download, ExternalLink, Flag, Heart, Share2, Star } from 'lucide-react';
+import { Download, ExternalLink, Flag, Heart, Share2, Star, Youtube } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { formatHelpedPct, previewKind } from '../../lib/notes';
@@ -58,30 +58,33 @@ export function NoteActions({ note, saved, onToggleSave, onRated }: Props) {
   };
 
   const openCls = 'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-sm bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-brand';
+  // A YouTube link has nothing to download: one "Watch on YouTube" action instead of Open + Download.
+  const video = note.type === 'Playlist' || previewKind(note.link).kind === 'youtube';
+
+  const actions = (
+    <>
+      {video
+        ? <a href={note.link} target="_blank" rel="noopener noreferrer" className={openCls}><Youtube className="h-5 w-5" aria-hidden /> Watch on YouTube</a>
+        : external
+          ? <a href={note.link} target="_blank" rel="noopener noreferrer" className={openCls}><ExternalLink className="h-5 w-5" aria-hidden /> Open</a>
+          : <Link to={`/flipbook/${note.id}`} className={openCls}><ExternalLink className="h-5 w-5" aria-hidden /> Open</Link>}
+      {!video && (
+        <Button variant="secondary" className="flex-1" onClick={needLogin(download)} disabled={downloading}>
+          <Download className="h-5 w-5" aria-hidden /> Download
+        </Button>
+      )}
+    </>
+  );
 
   return (
     <>
       {createPortal(
-      <div className="fixed inset-x-0 bottom-16 z-50 flex gap-2 border-t border-line bg-surface p-3 md:hidden">
-      {external
-        ? <a href={note.link} target="_blank" rel="noopener noreferrer" className={openCls}><ExternalLink className="h-5 w-5" aria-hidden /> Open</a>
-        : <Link to={`/flipbook/${note.id}`} className={openCls}><ExternalLink className="h-5 w-5" aria-hidden /> Open</Link>}
-      <Button variant="secondary" className="flex-1" onClick={needLogin(download)} disabled={downloading}>
-        <Download className="h-5 w-5" aria-hidden /> Download
-      </Button>
-      </div>, document.body)}
+      <div className="fixed inset-x-0 bottom-16 z-50 flex gap-2 border-t border-line bg-surface p-3 md:hidden">{actions}</div>, document.body)}
     <div className="space-y-4 rounded-card bg-surface p-4 shadow-card md:sticky md:top-20">
-      <div className="hidden gap-2 md:flex">
-        {external
-          ? <a href={note.link} target="_blank" rel="noopener noreferrer" className={openCls}><ExternalLink className="h-5 w-5" aria-hidden /> Open</a>
-          : <Link to={`/flipbook/${note.id}`} className={openCls}><ExternalLink className="h-5 w-5" aria-hidden /> Open</Link>}
-        <Button variant="secondary" className="flex-1" onClick={needLogin(download)} disabled={downloading}>
-          <Download className="h-5 w-5" aria-hidden /> Download
-        </Button>
-      </div>
+      <div className="hidden gap-2 md:flex">{actions}</div>
 
       <div>
-        <p id="rate-label" className="text-[13px] font-semibold text-ink">Rate this resource</p>
+        <p id="rate-label" className="text-[13px] font-semibold text-ink">{video ? 'Rate this playlist' : 'Rate this resource'}</p>
         <div role="group" aria-labelledby="rate-label" className="flex">
           {[1, 2, 3, 4, 5].map((n) => (
             <button
