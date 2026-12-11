@@ -1,18 +1,41 @@
 # .mjs must be served as JavaScript or the pdf.js worker (preview, flipbook) is blocked by nosniff
 AddType text/javascript .mjs
 
-# SPA Rewrite Rules for React Router
+# No folder listings; the home page also goes through index.php
+Options -Indexes
+DirectoryIndex index.php index.html
+
+# SPA routing: every app URL goes through index.php, which adds that page's own title, share card and schema
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
-  RewriteRule ^index\.html$ - [L]
+
+  # Hidden files (.env, .git, ...) are never served; .well-known stays reachable for SSL and app links
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+
+  # Moved pages: real 301s so search engines pass their ranking to the new URL
+  RewriteRule ^find-pg/?$ /stays [L,R=301]
+  RewriteRule ^campus-exchange/?$ /exchange [L,R=301]
+  RewriteRule ^contributors/?$ /jobs [L,R=301]
+  RewriteRule ^forum/([\w-]+)/?$ /post/$1 [L,R=301]
+
+  RewriteRule ^index\.(html|php)$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule . /index.html [L]
+  RewriteRule . /index.php [L]
 </IfModule>
 
 # Security Headers (Astryx Enterprise Security Standard)
 <IfModule mod_headers.c>
+  # HTTPS only for a year (turn on "Force HTTPS" in hPanel too)
+  Header always set Strict-Transport-Security "max-age=31536000"
+
+  # Not a script allow-list (GTM, Supabase, Sentry, PostHog, Cloudinary would all need listing): blocks framing by other sites, plugins, <base> hijack and stray http
+  Header set Content-Security-Policy "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests"
+
+  # Don't advertise the PHP version
+  Header always unset X-Powered-By
+
   # Protect against MIME type sniffing attacks
   Header set X-Content-Type-Options "nosniff"
 
