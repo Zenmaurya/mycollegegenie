@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanRows } from './eventForm';
-import { applyInterest, competitionsRedirect, dateBlock, deadlineLabel, eventHref, feeLabel } from './events';
+import { applyInterest, cardWhen, competitionsRedirect, dateBlock, deadlineLabel, eventHref, feeLabel } from './events';
+
+test('cardWhen shows the IST weekday, date and time', () => {
+  assert.equal(cardWhen('2026-12-12T18:00:00+05:30'), '12 Dec · Sat · 6:00 pm');
+  // 20:00 UTC on the 4th is 1:30 am on the 5th in India
+  assert.equal(cardWhen('2026-12-04T20:00:00Z'), '5 Dec · Sat · 1:30 am');
+});
 
 test('dateBlock uses the IST date', () => {
   assert.deepEqual(dateBlock('2026-12-05T10:00:00+05:30'), { day: '05', month: 'DEC' });
@@ -48,4 +54,16 @@ test('cleanRows drops blank rows and rejects half-filled ones', () => {
   assert.deepEqual(ok, { schedule: [{ time: '', label: 'Opening' }], faqs: [], error: '' });
   assert.ok(cleanRows([{ time: '10 AM', label: '' }], []).error);
   assert.ok(cleanRows([], [{ q: 'Fee?', a: '' }]).error);
+});
+
+test('istDayKey, duFirst and monthGrid', async () => {
+  const { istDayKey, duFirst, monthGrid } = await import('./events');
+  assert.equal(istDayKey('2026-12-04T20:00:00Z'), '2026-12-05');
+  const c = (slug: string, college_short: string | null) => ({ community: { slug, college_short } });
+  const list = [c('around-delhi', 'IIT Delhi'), c('x', null), c('dance', 'Hindu'), c('quiz', 'SRCC')];
+  assert.deepEqual(duFirst(list).map((e) => e.community.slug), ['dance', 'quiz', 'around-delhi', 'x']);
+  const g = monthGrid(2026, 11); // Dec 2026 starts on a Tuesday
+  assert.equal(g[0], null);
+  assert.equal(g[1], '2026-12-01');
+  assert.equal(g.at(-1), '2026-12-31');
 });

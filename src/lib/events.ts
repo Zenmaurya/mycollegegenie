@@ -10,7 +10,11 @@ export const dateBlock = (iso: string) => ({
   month: part(iso, { month: 'short' }).slice(0, 3).toUpperCase(),
 });
 
-export const feeLabel = (fee: number) => (fee > 0 ? `₹${fee}` : 'Free');
+/** Card date line: "12 Dec · Sat · 6:00 pm" in IST. */
+export const cardWhen = (iso: string) =>
+  `${part(iso, { day: 'numeric' })} ${part(iso, { month: 'short' }).slice(0, 3)} · ${part(iso, { weekday: 'short' })} · ${new Date(iso).toLocaleTimeString('en-IN', { timeZone: IST, hour: 'numeric', minute: '2-digit' })}`;
+
+export const feeLabel =(fee: number) => (fee > 0 ? `₹${fee}` : 'Free');
 
 export const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { timeZone: IST, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -41,6 +45,8 @@ export function deadlineLabel(registerBy: string | null, now: Date): string | nu
 export const eventHref = (id: string) => `/events/${encodeURIComponent(id)}`;
 
 export const mapsUrl = (venue: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`;
+/** Keyless Google Maps embed for the venue panel. */
+export const mapEmbedUrl = (venue: string) => `https://www.google.com/maps?q=${encodeURIComponent(venue)}&output=embed`;
 
 type Interest = { my_status: 'interested' | 'going' | null; interested: boolean; interested_count: number; going_count: number };
 
@@ -56,4 +62,21 @@ export function competitionsRedirect(search: string): string {
   // the Saved tab lists every saved event, so no type filter there
   if (p.get('tab') !== 'saved') p.set('type', 'Competition');
   return `/events?${p}`;
+}
+
+/** IST calendar day of an instant, as YYYY-MM-DD. */
+export const istDayKey = (iso: string | Date) => new Date(iso).toLocaleDateString('en-CA', { timeZone: IST });
+
+/** Delhi University events first, keeping date order inside each group. */
+// colleges on MCG are all DU colleges; outside events live under the 'around-delhi' page
+export const isDU = (e: { community: { slug: string; college_short: string | null } }) => !!e.community.college_short && e.community.slug !== 'around-delhi';
+export const duFirst = <T extends { community: { slug: string; college_short: string | null } }>(list: T[]) =>
+  [...list].sort((a, b) => Number(isDU(b)) - Number(isDU(a)));
+
+/** Days of a month as a Monday-first grid; null pads the first week. `month` is 0-based. */
+export function monthGrid(year: number, month: number): (string | null)[] {
+  const first = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
+  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => `${year}-${pad(month + 1)}-${pad(i + 1)}`)];
 }

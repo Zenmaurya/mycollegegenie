@@ -1,6 +1,6 @@
 // Types and pure rules for society pages and events. Mirrors backend/src/utils/communities.js.
 export const CATEGORIES = ['Finance & Economics', 'Entrepreneurship', 'Debating', 'Dramatics', 'Music', 'Dance', 'Quiz', 'Literary', 'Fine arts', 'Photography & Film', 'Tech & Coding', 'Social service', 'Sports', 'Placement cell', 'Other'] as const;
-export const EVENT_TYPES = ['Competition', 'Quiz', 'Workshop', 'Fest', 'Expo', 'Cultural', 'Recruitment', 'Talk', 'Other'] as const;
+export const EVENT_TYPES = ['Competition', 'Quiz', 'Workshop', 'Fest', 'Expo', 'Exhibition', 'Cultural', 'Concert', 'Show', 'Comedy', 'Screening', 'Trip', 'Sports', 'Hackathon', 'Volunteering', 'Recruitment', 'Talk', 'Other'] as const;
 export const EVENT_MODES = ['Online', 'Offline', 'Hybrid'] as const;
 export const ELIGIBILITY = ['Open to everyone', 'Open to all DU', 'Own college only', 'Specific'] as const;
 export const REPORT_REASONS = ['Spam', 'Scam / fake', 'Fake society page', 'Harassment', 'Inappropriate', 'Other'] as const;

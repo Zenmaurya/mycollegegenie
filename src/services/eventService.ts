@@ -21,7 +21,8 @@ export type EventDetail = MyEvent & {
   connections: { username: string; displayName: string | null; photoUrl: string | null }[];
   can_manage: boolean; google_calendar_url: string;
 };
-export type EventSections = Record<'hero' | 'college' | 'fests' | 'competitions' | 'free', EventCard[]>;
+// concerts / trips / shows / exhibitions: absent from servers older than those types
+export type EventSections = Record<'hero' | 'college' | 'fests' | 'competitions' | 'free', EventCard[]> & Partial<Record<'concerts' | 'trips' | 'shows' | 'exhibitions', EventCard[]>>;
 export type InterestState = Pick<EventCard, 'interested' | 'my_status' | 'interested_count' | 'going_count'>;
 export type EventFilters = { q?: string; type?: string; free?: boolean; closing?: boolean; week?: boolean; today?: boolean; weekend?: boolean; open?: boolean; college?: string; cursor?: string };
 type Page = { items: EventCard[]; nextCursor: string | null };
