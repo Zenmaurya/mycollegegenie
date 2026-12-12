@@ -9,6 +9,9 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { registerSW } from 'virtual:pwa-register';
 import { reloadOnce, STALE_RELOAD_KEY } from './lib/staleBuild';
 
+// index.php's canonical/og:url are for crawlers; App.tsx sets them per route from here on, so drop the server copies
+document.querySelectorAll('[data-ssr]').forEach((el) => el.remove());
+
 // Register PWA Service Worker
 const isDev = import.meta.env.DEV;
 const updateSW = registerSW({

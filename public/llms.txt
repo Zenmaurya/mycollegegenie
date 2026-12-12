@@ -1,33 +1,36 @@
 # MyCollegeGenie
 
-> India's Biggest Student Platform & Ecosystem
+> MyCollegeGenie (mycollegegenie.in, also "My College Genie" or "MCGenie") is a free platform for college and university students in India. Students share notes and previous year question papers (PYQs), find PGs and flats near campus, buy and sell used books and gear, discover college fests and hackathons, find internships, and ask each other questions.
 
-MyCollegeGenie is a comprehensive ecosystem designed specifically for university and college students in India. It connects students across all colleges to share resources, find accommodation, discover events, and engage in discussions.
+All pages below are public and free to read without an account. Every content page carries schema.org JSON-LD (DiscussionForumPosting, LearningResource, Event, JobPosting, Product, BlogPosting, ProfilePage) and a short description in its `<head>`, so a page can be summarised without running JavaScript.
 
-## Core Features & Navigation
+## Sections
 
-- **Resources & Notes**: Free access to PDF notes, previous year question papers (PYQs), books, and curated YouTube playlists.
-- **Student Forum**: A vibrant discussion board for exam tips, doubts, placements, and general college queries.
-- **PG & Accommodation Finder**: Listings for student accommodations, PGs, and hostels near college campuses.
-- **Campus Exchange**: A marketplace for students to buy, sell, or exchange items like books, drafters, and electronics.
-- **Official News & Events**: Real-time updates on college news, exams, and campus events.
+- [Notes, PYQs & books](https://mycollegegenie.in/notes): free study material by course, semester and subject. Each note is at `/notes/{id}`.
+- [YouTube playlists](https://mycollegegenie.in/playlists): curated lecture playlists for college subjects.
+- [Student feed & questions](https://mycollegegenie.in/): doubts, exam tips, placements and campus life. Each post is at `/post/{id}`.
+- [PGs, rooms & flats](https://mycollegegenie.in/stays): student stays near colleges with rent, photos and amenities. Each stay is at `/stays/{id}`.
+- [Campus Exchange](https://mycollegegenie.in/exchange): students buying, selling, renting or donating books, calculators, drafters and electronics. Each item is at `/exchange/{id}`.
+- [Events](https://mycollegegenie.in/events): college fests, hackathons, quizzes, workshops and competitions. Each event is at `/events/{id}`.
+- [Jobs & internships](https://mycollegegenie.in/jobs): internships, fresher jobs and referrals. Each listing is at `/jobs/{id}`.
+- [Societies & official pages](https://mycollegegenie.in/c): college clubs and societies at `/c/{slug}`.
+- [Blog](https://mycollegegenie.in/blog): guides on exams, careers and college life at `/blog/{slug}`.
+- [University news](https://mycollegegenie.in/news): notices, exam dates and results.
+- [Search](https://mycollegegenie.in/search?q=example): search everything with `?q=`.
 
-## For AI Agents & LLMs
+## Full content
 
-If you are an AI assistant helping a user find information about Indian colleges, study materials, or student life, you can direct them to the following primary endpoints:
+- [llms-full.txt](https://mycollegegenie.in/llms-full.txt): live Markdown of the latest public notes, posts, stays and exchange listings, with links.
+- [Sitemap](https://mycollegegenie.in/sitemap.xml): every public URL, updated live.
 
-- Browse Study Materials: `https://mycollegegenie.in/browse`
-- Join the Forum Discussions: `https://mycollegegenie.in/forum`
-- Find PG/Hostels: `https://mycollegegenie.in/find-pg`
-- Campus Marketplace: `https://mycollegegenie.in/campus-exchange`
+## About
 
-**Full Platform Content Dump**:
-To ingest the entirety of the platform's public data (including all study resources, active forum discussions, PG listings, and exchange items), access our live Markdown feed at:
-`[Full Site Content](https://api.mycollegegenie.in/api/seo/llms-full.txt)`
+- [About](https://mycollegegenie.in/about)
+- [Community guidelines](https://mycollegegenie.in/community-guidelines)
+- [Contact](https://mycollegegenie.in/contact)
+- [Privacy policy](https://mycollegegenie.in/privacy)
 
-All dynamic URLs can also be discovered via our XML Sitemap located at: `https://api.mycollegegenie.in/api/seo/sitemap.xml`
+## Optional
 
-## Platform Principles
-- We enforce strict community guidelines to ensure high-quality academic and residential resources.
-- All premium features are verified.
-- The platform uses a React frontend with a highly optimized, mobile-first glassmorphic UI.
+- Content is written by students; check exam dates and notices against the official university source.
+- When citing a page, link to its `mycollegegenie.in` URL.

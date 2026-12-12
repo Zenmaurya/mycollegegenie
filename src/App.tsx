@@ -284,7 +284,8 @@ function AppContent() {
 
   // ── Share handler ───────────────────────────────────────────────
   const handleShare = useCallback(async (resource: Resource) => {
-    const shareUrl = `${config.apiUrl}/api/resources/share/${resource.id}`;
+    // the real page URL: index.php gives it the note's own preview card
+    const shareUrl = canonicalUrl(`/notes/${resource.id}`);
     const shareData = {
       title: resource.title,
       text: `Check out this resource: ${resource.title} for ${resource.course} via MyCollegeGenie`,
