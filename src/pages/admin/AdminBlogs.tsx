@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Check, ExternalLink, Pencil, PenSquare, Trash2, X } from 'lucide-react';
+import { Check, ExternalLink, Pencil, PenSquare, Trash2, X } from '../../components/icons';
 import { BlogStatus, BlogSummary, adminBlogs, deleteBlog, reviewBlog, timeAgo } from '../../services/blogService';
 
 const FILTERS: { id: BlogStatus | ''; label: string }[] = [

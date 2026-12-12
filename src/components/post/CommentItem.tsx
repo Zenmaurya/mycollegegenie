@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { CheckCircle2, Sparkles, Trash2 } from 'lucide-react';
+import { CheckCircle2, Sparkles, Trash2 } from '../icons';
 import { Menu } from '../ui/Menu';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';

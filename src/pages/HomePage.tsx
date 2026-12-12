@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { motion, useAnimation } from 'motion/react';
-import { GraduationCap, FileText, PlayCircle, Search, Newspaper, ChevronRight, ChevronDown, Users, Globe, Award, MessageSquare, ArrowRight, Building, Calendar, Zap } from 'lucide-react';
+import { GraduationCap, FileText, PlayCircle, Search, Newspaper, ChevronRight, ChevronDown, Users, Globe, Award, MessageSquare, ArrowRight, Building, Calendar, Zap } from '../components/icons';
 import { Resource, NewsItem } from '../types';
 import { useNavigate, Link } from 'react-router-dom';
 import { ResourceCard } from '../components/ResourceCard';

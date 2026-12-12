@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShieldCheck, X, CreditCard, Phone, FileText, CheckCircle, AlertCircle } from 'lucide-react';
+import { ShieldCheck, X, CreditCard, Phone, FileText, CheckCircle, AlertCircle } from './icons';
 import { supabase } from '../supabase';
 import { toast } from 'sonner';
 

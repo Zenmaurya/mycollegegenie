@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, X } from '../icons';
 
 // Cloudinary's fl_attachment makes the browser save the file instead of opening it; other hosts just open in a tab.
 const saveHref = (src: string) => src.replace('/image/upload/', '/image/upload/fl_attachment/');

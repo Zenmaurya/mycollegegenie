@@ -10,7 +10,7 @@ import { ForumService } from '../services/forumService';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
-import { Calendar, X, AlertCircle, Plus, Info } from 'lucide-react';
+import { Calendar, X, AlertCircle, Plus, Info } from './icons';
 import { useAuth } from '../context/AuthContext';
 import { submitNews } from '../services/newsService';
 import { uploadResource } from '../services/resourceService';

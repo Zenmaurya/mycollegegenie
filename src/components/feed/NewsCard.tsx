@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ExternalLink, Newspaper } from 'lucide-react';
+import { ExternalLink, Newspaper } from '../icons';
 import type { NewsItem } from '../../types';
 
 // The SOL scraper fills summary with the same boilerplate on every notice; hide it.

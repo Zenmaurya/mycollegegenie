@@ -4,7 +4,7 @@
  * Used on PG listings and Campus Exchange cards.
  */
 import React, { useState } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from './icons';
 
 interface VerifiedBadgeProps {
   size?: 'sm' | 'md' | 'lg';

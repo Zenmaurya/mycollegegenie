@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Mail, ArrowLeft, Loader2, CheckCircle2, KeyRound } from 'lucide-react';
+import { Mail, ArrowLeft, Loader2, CheckCircle2, KeyRound } from '../components/icons';
 import { supabase } from '../supabase';
 import { toast } from 'sonner';
 

@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from '../components/icons';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { OnboardingFlow } from '../components/onboarding/OnboardingFlow';

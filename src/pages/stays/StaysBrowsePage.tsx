@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { Building2, DoorOpen, Heart, House, LayoutGrid, List, Map as MapIcon, Search, SlidersHorizontal, Users, type LucideIcon } from 'lucide-react';
+import { Building2, DoorOpen, Heart, House, LayoutGrid, List, Map as MapIcon, Search, SlidersHorizontal, Users, type LucideIcon } from '../../components/icons';
 import { useAuth } from '../../context/AuthContext';
 import { shouldLoadMore } from '../../lib/feed';
 import { formatRent, GENDER_LABEL, LISTER_LABEL, SHARING_LABEL, type Sharing, type Stay, type StayType } from '../../lib/stays';

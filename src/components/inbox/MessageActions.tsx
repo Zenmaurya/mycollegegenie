@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetSta
 import { createPortal } from 'react-dom';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Copy, Flag, Pencil, Reply, Trash2 } from 'lucide-react';
+import { Copy, Flag, Pencil, Reply, Trash2 } from '../icons';
 import { mergeMessages, type ChatMessage } from '../../lib/inbox';
 import { canDeleteForEveryone, canEdit, REACTIONS, toggleReaction } from '../../lib/messages';
 import { trackEvent } from '../../lib/monitoring';

@@ -5,7 +5,7 @@ import { Helmet } from 'react-helmet-async';
 import {
   ArrowRight, Brain, Briefcase, Bus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Code2, Dumbbell, Frame, Guitar, HandHeart, Heart, Laugh,
   MapPin, Mic, Music, PartyPopper, Plus, Search, Sparkles, Store, Trophy, Tv, Wrench, type LucideIcon,
-} from 'lucide-react';
+} from '../../components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { shouldLoadMore } from '../../lib/feed';

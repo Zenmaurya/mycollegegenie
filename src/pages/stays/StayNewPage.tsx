@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { Briefcase, Building2, CircleCheck, DoorOpen, GraduationCap, House, Images, KeyRound, Users, X, type LucideIcon } from 'lucide-react';
+import { Briefcase, Building2, CircleCheck, DoorOpen, GraduationCap, House, Images, KeyRound, Users, X, type LucideIcon } from '../../components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { compressImage, isSupportedImageType } from '../../lib/compressImage';

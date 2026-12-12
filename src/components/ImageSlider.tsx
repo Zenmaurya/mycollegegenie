@@ -18,7 +18,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, ChevronRight, Camera, X, Plus, ImageOff, Maximize2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Camera, X, Plus, ImageOff, Maximize2 } from './icons';
 
 /**
  * Generates an optimized Cloudinary URL with specified width, height, and cropping.

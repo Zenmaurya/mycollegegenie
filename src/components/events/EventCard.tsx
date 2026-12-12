@@ -1,6 +1,6 @@
 import { isSampleEvent } from '../../lib/sampleEvents';
 import { Link } from 'react-router-dom';
-import { Heart } from 'lucide-react';
+import { Heart } from '../icons';
 import type { EventCard as Event } from '../../lib/communities';
 import { cardWhen, deadlineLabel, eventHref, feeLabel } from '../../lib/events';
 

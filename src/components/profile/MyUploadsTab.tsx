@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 // FIX Perf #5: Replaced 'framer-motion' with 'motion' — same library, avoids duplicate bundle code.
 import { motion, AnimatePresence } from 'motion/react';
-import { FileText, Folder, ExternalLink, Loader2, Calendar } from 'lucide-react';
+import { FileText, Folder, ExternalLink, Loader2, Calendar } from '../icons';
 import { fetchUserResources } from '../../services/resourceService';
 import type { Resource } from '../../types';
 import { toast } from 'sonner';

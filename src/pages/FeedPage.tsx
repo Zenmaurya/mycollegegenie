@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ImagePlus, UserRound } from 'lucide-react';
+import { ImagePlus, UserRound } from '../components/icons';
 import { Avatar } from '../components/ui/Avatar';
 import { useAuth } from '../context/AuthContext';
 import { useComposer } from '../components/shell/AppShell';

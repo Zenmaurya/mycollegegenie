@@ -4,7 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import HTMLFlipBook from 'react-pageflip';
 import * as pdfjs from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { Loader2, ChevronLeft, ChevronRight, Download, Maximize2, Minimize2, AlertCircle, ZoomIn, ZoomOut, RotateCcw, BookOpen, FileText } from 'lucide-react';
+import { Loader2, ChevronLeft, ChevronRight, Download, Maximize2, Minimize2, AlertCircle, ZoomIn, ZoomOut, RotateCcw, BookOpen, FileText } from '../components/icons';
 import { motion } from 'motion/react';
 import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { Resource } from '../types';

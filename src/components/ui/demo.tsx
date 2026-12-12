@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Testimonial } from "../../types";
 import { getTestimonials } from "../../services/testimonialService";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from '../icons';
 
 export const VerifyIcon = () => (
   <svg

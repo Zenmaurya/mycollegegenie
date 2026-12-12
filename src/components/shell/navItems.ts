@@ -1,34 +1,33 @@
-import type { ComponentType } from 'react';
-import { HouseIcon, CompassIcon, UserPlusIcon, BooksIcon, YoutubeLogoIcon, BedIcon, StorefrontIcon, BriefcaseIcon, UsersThreeIcon, CalendarBlankIcon, NewspaperIcon, TrophyIcon, BookmarkSimpleIcon } from '@phosphor-icons/react';
+import { House, Compass, UserPlus, LibraryBig, Youtube, BedDouble, ShoppingBag, Briefcase, Users, Calendar, Newspaper, Trophy, Bookmark, type LucideIcon } from '../icons';
 
-export type NavItem = { to: string; label: string; icon: ComponentType<{ className?: string; weight?: 'regular' | 'fill'; 'aria-hidden'?: boolean }>; soon?: boolean };
+export type NavItem = { to: string; label: string; icon: LucideIcon; soon?: boolean };
 
 export const MODULES: NavItem[] = [
-  { to: '/', label: 'Home', icon: HouseIcon },
-  { to: '/explore', label: 'Explore', icon: CompassIcon },
-  { to: '/people', label: 'Find people', icon: UserPlusIcon },
-  { to: '/notes', label: 'Notes & PYQs', icon: BooksIcon },
-  { to: '/playlists', label: 'Playlists', icon: YoutubeLogoIcon },
-  { to: '/stays', label: 'Find PG', icon: BedIcon },
-  { to: '/exchange', label: 'Exchange', icon: StorefrontIcon },
-  { to: '/jobs', label: 'Jobs', icon: BriefcaseIcon },
-  { to: '/c', label: 'Societies', icon: UsersThreeIcon },
-  { to: '/events', label: 'Events', icon: CalendarBlankIcon },
-  { to: '/news', label: 'News', icon: NewspaperIcon },
+  { to: '/', label: 'Home', icon: House },
+  { to: '/explore', label: 'Explore', icon: Compass },
+  { to: '/people', label: 'Find people', icon: UserPlus },
+  { to: '/notes', label: 'Notes & PYQs', icon: LibraryBig },
+  { to: '/playlists', label: 'Playlists', icon: Youtube },
+  { to: '/stays', label: 'Find PG', icon: BedDouble },
+  { to: '/exchange', label: 'Exchange', icon: ShoppingBag },
+  { to: '/jobs', label: 'Jobs', icon: Briefcase },
+  { to: '/c', label: 'Societies', icon: Users },
+  { to: '/events', label: 'Events', icon: Calendar },
+  { to: '/news', label: 'News', icon: Newspaper },
 ];
 
 export const EXPLORE_TILES: NavItem[] = [
-  { to: '/notes', label: 'Notes & PYQs', icon: BooksIcon },
-  { to: '/playlists', label: 'Playlists', icon: YoutubeLogoIcon },
-  { to: '/stays', label: 'Find PG', icon: BedIcon },
-  { to: '/exchange', label: 'Exchange', icon: StorefrontIcon },
-  { to: '/jobs', label: 'Jobs', icon: BriefcaseIcon },
-  { to: '/c', label: 'Societies', icon: UsersThreeIcon },
-  { to: '/events', label: 'Events', icon: CalendarBlankIcon },
-  { to: '/events?type=Competition', label: 'Competitions', icon: TrophyIcon },
-  { to: '/news', label: 'News', icon: NewspaperIcon },
-  { to: '/profile?tab=saved', label: 'Saved', icon: BookmarkSimpleIcon, soon: true },
-  { to: '/people', label: 'Find people', icon: UserPlusIcon },
+  { to: '/notes', label: 'Notes & PYQs', icon: LibraryBig },
+  { to: '/playlists', label: 'Playlists', icon: Youtube },
+  { to: '/stays', label: 'Find PG', icon: BedDouble },
+  { to: '/exchange', label: 'Exchange', icon: ShoppingBag },
+  { to: '/jobs', label: 'Jobs', icon: Briefcase },
+  { to: '/c', label: 'Societies', icon: Users },
+  { to: '/events', label: 'Events', icon: Calendar },
+  { to: '/events?type=Competition', label: 'Competitions', icon: Trophy },
+  { to: '/news', label: 'News', icon: Newspaper },
+  { to: '/profile?tab=saved', label: 'Saved', icon: Bookmark, soon: true },
+  { to: '/people', label: 'Find people', icon: UserPlus },
 ];
 
 export const FOOTER_LINKS = [

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
-import { CheckCircle2, X } from 'lucide-react';
+import { CheckCircle2, X } from '../../components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { COURSE_METADATA } from '../../constants';

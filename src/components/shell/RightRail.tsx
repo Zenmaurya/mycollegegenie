@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, ClipboardList, Newspaper, Sparkles, TrendingUp } from 'lucide-react';
+import { Calendar, ClipboardList, Newspaper, Sparkles, TrendingUp } from '../icons';
 import type { NewsItem } from '../../types';
 import { FOOTER_LINKS } from './navItems';
 import { getFeedPage } from '../../services/feedService';

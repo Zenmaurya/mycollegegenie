@@ -8,7 +8,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   ChevronRight, Linkedin, Instagram, LayoutGrid, ShoppingBag,
-} from 'lucide-react';
+} from './icons';
 import { useAuth } from '../context/AuthContext';
 
 interface AppFooterProps {

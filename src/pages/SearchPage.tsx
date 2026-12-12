@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { Search } from 'lucide-react';
+import { Search } from '../components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { useResources } from '../context/ResourceContext';

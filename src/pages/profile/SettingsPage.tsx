@@ -7,7 +7,7 @@ import {
   User, Mail, Save, Loader2, LogOut, 
   ShieldCheck, Check, Package, HelpCircle, 
   ChevronRight, ExternalLink, Folder, Ban, Camera, ImagePlus, Smile, Trash2
-} from 'lucide-react';
+} from '../../components/icons';
 import { supabase, logout } from '../../supabase';
 import { getUserProfile, updateUserProfile, uploadAvatar } from '../../services/userService';
 import { isSupportedImageType } from '../../lib/compressImage';

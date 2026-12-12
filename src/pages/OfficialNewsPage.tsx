@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CheckCircle2, ChevronRight, ExternalLink, Plus, Search, Share2, X } from 'lucide-react';
+import { CheckCircle2, ChevronRight, ExternalLink, Plus, Search, Share2, X } from '../components/icons';
 import { NewsItem } from '../types';
 import { submitNews } from '../services/newsService';
 import { Skeleton } from '../components/ui/skeleton';

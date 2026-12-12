@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Repeat2, Share2, Sparkles, Wind } from 'lucide-react';
+import { MessageCircle, Repeat2, Share2, Sparkles, Wind } from '../icons';
 
 // One compact pill per action, same height and spacing everywhere (feed cards and the post page).
 const pill = 'inline-flex h-8 items-center gap-1.5 rounded-full bg-line/60 px-3 text-[12px] font-semibold tabular-nums text-ink transition-colors hover:bg-line focus-visible:outline-2 focus-visible:outline-brand';

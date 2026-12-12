@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search } from 'lucide-react';
+import { Search } from '../icons';
 import { isImeKeyEvent } from '../../lib/security';
 
 interface AnimatedGlowingSearchBarProps extends React.InputHTMLAttributes<HTMLInputElement> {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { Loader2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Loader2, ZoomIn, ZoomOut } from '../icons';
 import { Sheet } from '../ui/Sheet';
 
 const FRAME = 280; // on-screen crop square, CSS px

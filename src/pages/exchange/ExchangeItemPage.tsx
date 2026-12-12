@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { ArrowLeft, Flag, Heart, MessageCircle, Package, Pencil, Phone, Share2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Flag, Heart, MessageCircle, Package, Pencil, Phone, Share2, ShieldCheck } from '../../components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { agoText, CONDITION_LABEL, formatPrice, priceLabel, typeLabel, type Listing } from '../../lib/exchange';

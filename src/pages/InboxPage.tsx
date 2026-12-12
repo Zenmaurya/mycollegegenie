@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search, SquarePen, Users } from 'lucide-react';
+import { Search, SquarePen, Users } from '../components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { useInboxBadge, UNREAD_KEY } from '../hooks/useInboxBadge';

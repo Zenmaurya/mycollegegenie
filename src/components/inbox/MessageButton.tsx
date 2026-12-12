@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare } from '../icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { InboxService } from '../../services/inboxService';

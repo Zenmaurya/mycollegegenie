@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { BadgeCheck, ExternalLink, Flag, Share2, ShieldAlert } from 'lucide-react';
+import { BadgeCheck, ExternalLink, Flag, Share2, ShieldAlert } from '../../components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { jobFacts, KIND_LABEL, slotsLeft, statusLabel, type Job } from '../../lib/jobs';

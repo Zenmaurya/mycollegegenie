@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, Grid2x2 } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Grid2x2 } from '../icons';
 
 const iconBtn = 'inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand';
 

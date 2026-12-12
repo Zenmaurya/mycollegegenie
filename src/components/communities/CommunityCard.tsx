@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheck } from '../icons';
 import type { CommunitySummary } from '../../lib/communities';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';

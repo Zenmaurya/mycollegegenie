@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ImagePlus, Loader2, Star, X } from 'lucide-react';
+import { ImagePlus, Loader2, Star, X } from '../icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { compressImage, isSupportedImageType } from '../../lib/compressImage';

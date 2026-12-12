@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { X } from '../components/icons';
 import { User, SupabaseAuthUser } from '../types';
 import { AuthForm } from '../components/AuthForm';
 import { motion, AnimatePresence } from 'motion/react';

@@ -26,7 +26,7 @@ import {
   BrowserRouter, Routes, Route, Link, useLocation, useNavigate,
   Navigate, useParams,
 } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2 } from './components/icons';
 import { Toaster, toast } from 'sonner';
 import { Helmet } from 'react-helmet-async';
 

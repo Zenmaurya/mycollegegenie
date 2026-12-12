@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Users } from 'lucide-react';
+import { ArrowLeft, Users } from '../../components/icons';
 import { DiscoverGroupCard, useDiscoverGroups } from '../../components/inbox/DiscoverGroupCard';
 import { NewGroupSheet } from '../../components/inbox/pickers';
 import { Button } from '../../components/ui/button';

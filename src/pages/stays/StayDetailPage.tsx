@@ -6,7 +6,7 @@ import { Helmet } from 'react-helmet-async';
 import {
   AirVent, ArrowLeft, BatteryCharging, BedDouble, CalendarDays, Cctv, Check, Flag, Heart, MessageCircle, Pencil, Phone,
   Share, ShieldCheck, ShowerHead, Sparkles, Star, Users, Utensils, Wallet, WashingMachine, Wifi, type LucideIcon,
-} from 'lucide-react';
+} from '../../components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { badgeLabel, cheapestRoom, formatRent, GENDER_LABEL, LISTER_LABEL, ratingText, SHARING_LABEL, TYPE_LABEL, type Stay } from '../../lib/stays';

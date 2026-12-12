@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { BadgeCheck, ChevronDown, Plus, Search, ShieldCheck, Wallet, X } from 'lucide-react';
+import { BadgeCheck, ChevronDown, Plus, Search, ShieldCheck, Wallet, X } from '../../components/icons';
 import { cn } from '@/lib/utils';
 import { useAuth } from '../../context/AuthContext';
 import { shouldLoadMore } from '../../lib/feed';

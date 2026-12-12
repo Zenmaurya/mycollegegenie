@@ -23,7 +23,7 @@ import {
   Search,
   Quote,
   BedDouble,
-} from 'lucide-react';
+} from '../../components/icons';
 
 
 export type AdminTab = 'overview' | 'resources' | 'news' | 'forum' | 'pg' | 'stays' | 'exchange' | 'playlists' | 'verification' | 'testimonials' | 'users' | 'carousel' | 'ads' | 'homepage-settings' | 'jobs' | 'events' | 'blogs' | 'societies' | 'reports' | 'moderation-log';

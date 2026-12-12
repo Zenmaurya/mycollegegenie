@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Hash } from 'lucide-react';
+import { Hash } from '../icons';
 import { FORUM_TOPICS, topicLabel } from '../../constants';
 import { MODULES, FOOTER_LINKS, isNavActive } from './navItems';
 
