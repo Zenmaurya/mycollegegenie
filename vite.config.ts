@@ -75,7 +75,7 @@ export default defineConfig(({ mode }) => {
               return 'vendor-sentry';
             }
             // Icons (needed almost everywhere)
-            if (id.includes('node_modules/lucide-react/')) {
+            if (id.includes('src/components/icons')) {
               return 'vendor-icons';
             }
             // Supabase (auth — needed early)
@@ -111,7 +111,6 @@ export default defineConfig(({ mode }) => {
         'react',
         'react-dom',
         'react-router-dom',
-        'lucide-react',
         '@supabase/supabase-js',
       ],
     },

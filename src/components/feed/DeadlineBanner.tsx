@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { X } from 'lucide-react';
+import { X } from '../icons';
 import { useAuth } from '../../context/AuthContext';
 import { closesIn, deadlineSoon } from '../../lib/communities';
 import { listSavedEvents } from '../../services/eventService';

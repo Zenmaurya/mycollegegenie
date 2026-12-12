@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheck } from '../icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { joinButton, type CommunityDetail } from '../../lib/communities';

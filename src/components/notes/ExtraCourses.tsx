@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { X } from '../icons';
 import { MAX_EXTRA_COURSES, NOTES_COURSES, makeMainCourse } from '../../lib/notes';
 import type { ExtraCourse } from '../../types';
 

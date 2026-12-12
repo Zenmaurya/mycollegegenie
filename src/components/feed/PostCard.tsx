@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BadgeCheck, Bookmark, EyeOff, Flag, Link2 } from 'lucide-react';
+import { BadgeCheck, Bookmark, EyeOff, Flag, Link2 } from '../icons';
 import { PostActions } from './PostActions';
 import { useComposer } from '../shell/AppShell';
 import { toast } from 'sonner';

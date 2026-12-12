@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
+import { X } from '../icons';
 import { Avatar } from '../ui/Avatar';
 import { Button } from '../ui/button';
 import { IconButton } from '../ui/IconButton';

@@ -1,6 +1,6 @@
 import { memo, useState, type ComponentType } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, ClipboardList, FileText, Heart, ListChecks, PlayCircle } from 'lucide-react';
+import { BookOpen, ClipboardList, FileText, Heart, ListChecks, PlayCircle } from '../icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { extraCoursesLabel, courseLabel,formatHelpedPct, yearFromTitle } from '../../lib/notes';

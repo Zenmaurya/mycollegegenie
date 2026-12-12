@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AirVent, Briefcase, GraduationCap, KeyRound, LoaderCircle, Utensils, type LucideIcon } from 'lucide-react';
+import { AirVent, Briefcase, GraduationCap, KeyRound, LoaderCircle, Utensils, type LucideIcon } from '../icons';
 import { useDebounce } from '../../hooks/useDebounce';
 import { formatRent, GENDER_LABEL, LISTER_LABEL, SHARING_LABEL, type ListerType, type Sharing } from '../../lib/stays';
 import { Button } from '../ui/button';

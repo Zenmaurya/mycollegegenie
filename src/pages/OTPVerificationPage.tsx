@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Loader2, Mail, CheckCircle2, RefreshCw } from 'lucide-react';
+import { Loader2, Mail, CheckCircle2, RefreshCw } from '../components/icons';
 import { toast } from 'sonner';
 import { supabase } from '../supabase';
 import { useNavigate } from 'react-router-dom';

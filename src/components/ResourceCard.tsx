@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { FileText, Clock, BookOpen, Youtube, Star, Share2, ChevronRight, Download, Bookmark, User, Eye, MessageCircle, Lightbulb, GraduationCap, BadgeCheck } from 'lucide-react';
+import { FileText, Clock, BookOpen, Youtube, Star, Share2, ChevronRight, Download, Bookmark, User, Eye, MessageCircle, Lightbulb, GraduationCap, BadgeCheck } from './icons';
 import { Resource } from '../types';
 import { useNavigate } from 'react-router-dom';
 

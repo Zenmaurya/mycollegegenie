@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '../icons';
 import type { EventCard as Event } from '../../lib/communities';
 import { cardWhen, duFirst, eventHref, istDayKey, monthGrid } from '../../lib/events';
 

@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import DOMPurify from 'dompurify';
 import { toast } from 'sonner';
-import { ChevronRight, Clock, PenSquare, Pencil, Search, Trash2, X } from 'lucide-react';
+import { ChevronRight, Clock, PenSquare, Pencil, Search, Trash2, X } from '../components/icons';
 import { useAuth } from '../context/AuthContext';
 import { Tabs } from '../components/ui/Tabs';
 import { Chip } from '../components/ui/Chip';

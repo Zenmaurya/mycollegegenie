@@ -12,7 +12,7 @@ export function ExplorePage() {
           const base = 'flex min-h-28 flex-col justify-between rounded-card border border-line bg-surface p-4 shadow-card';
           const inner = (
             <>
-              <Icon className="h-7 w-7 text-brand" aria-hidden />
+              <Icon className="h-9 w-9 text-brand" weight="duotone" aria-hidden />
               <span className="mt-4 flex items-center gap-2 text-[15px] font-semibold text-ink">
                 {label}
                 {soon && <Badge>Coming soon</Badge>}

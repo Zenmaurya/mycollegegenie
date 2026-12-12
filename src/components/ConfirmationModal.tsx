@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle } from './icons';
 import { isImeKeyEvent } from '../lib/security';
 
 interface ConfirmationModalProps {

@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import {
   ArrowLeft, Bold, Check, Code2, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListOrdered, Minus,
   Pilcrow, Quote, Redo2, Strikethrough, Undo2, X,
-} from 'lucide-react';
+} from '../components/icons';
 import { useAuth } from '../context/AuthContext';
 import {
   BLOG_CATEGORIES, BlogInput, BlogStatus, createBlog, getBlogForEdit, updateBlog, uploadBlogImage,

@@ -46,7 +46,7 @@ import {
   Star,
   Settings,
   Globe
-} from 'lucide-react';
+} from '../components/icons';
 import { Resource, User, News, ForumPost, PGListing, Testimonial, User as AppUser, Ad, SiteSettings } from '../types';
 import { getResources, approveResource, deleteResource, uploadResource, updateResource, uploadFile } from '../services/resourceService';
 import { getNews, addNews, updateNews, deleteNews, approveNews } from '../services/newsService';

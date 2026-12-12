@@ -1,7 +1,7 @@
 import React, { useMemo, type ComponentType } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
-import { BookOpen, ChevronDown, GraduationCap, Heart, Play, Plus, Search, X, Youtube } from 'lucide-react';
+import { BookOpen, ChevronDown, GraduationCap, Heart, Play, Plus, Search, X, Youtube } from '../components/icons';
 import { Resource } from '../types';
 import { useResources } from '../context/ResourceContext';
 import { courseLabel } from '../lib/notes';

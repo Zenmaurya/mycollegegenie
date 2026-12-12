@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react';
+import { Users } from '../icons';
 import { Avatar } from '../ui/Avatar';
 
 /** A group's picture: its initial on the brand tint, with a small people badge. */

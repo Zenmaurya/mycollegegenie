@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import {
   Mail, MessageSquare, Send, ArrowLeft, CheckCircle2,
   MapPin, Globe, Users, Instagram, Linkedin, Twitter,
-} from 'lucide-react';
+} from '../components/icons';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { config } from '../lib/config';

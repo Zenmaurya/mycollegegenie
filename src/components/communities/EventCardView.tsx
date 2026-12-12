@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { eventHref } from '../../lib/events';
-import { ExternalLink, Heart } from 'lucide-react';
+import { ExternalLink, Heart } from '../icons';
 import { eventBadges, linkLabel, type EventCard } from '../../lib/communities';
 import { Badge } from '../ui/Badge';
 import { Menu } from '../ui/Menu';

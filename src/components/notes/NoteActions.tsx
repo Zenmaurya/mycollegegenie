@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Download, ExternalLink, Flag, Heart, Share2, Star, Youtube } from 'lucide-react';
+import { Download, ExternalLink, Flag, Heart, Share2, Star, Youtube } from '../icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { formatHelpedPct, previewKind } from '../../lib/notes';

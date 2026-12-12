@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import {
   CalendarDays, CalendarPlus, Check, ChevronRight, ExternalLink, Flag, Globe, Heart, MapPin, Navigation, Pencil, Share2, Trash2, Users,
-} from 'lucide-react';
+} from '../../components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { joinButton, linkLabel, type InterestStatus } from '../../lib/communities';

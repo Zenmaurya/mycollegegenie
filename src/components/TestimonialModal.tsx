@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Send, Star, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { X, Send, Star, AlertCircle, CheckCircle2 } from './icons';
 import { Link } from 'react-router-dom';
 import { supabase } from '../supabase';
 import { addTestimonial } from '../services/testimonialService';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GraduationCap } from 'lucide-react';
+import { GraduationCap } from '../icons';
 import { useAuth } from '../../context/AuthContext';
 import { shouldShowCollegeCard } from '../../lib/onboarding';
 import { OnboardingFlow } from '../onboarding/OnboardingFlow';

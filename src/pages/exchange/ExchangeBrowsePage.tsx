@@ -5,7 +5,7 @@ import { Helmet } from 'react-helmet-async';
 import {
   Armchair, BedSingle, Bike, BookOpen, FlaskConical, Headphones, Heart, LayoutGrid, Laptop, NotebookPen, Package, Plus, Search,
   Shirt, SlidersHorizontal, Smartphone, Ticket, type LucideIcon,
-} from 'lucide-react';
+} from '../../components/icons';
 import { useAuth } from '../../context/AuthContext';
 import { shouldLoadMore } from '../../lib/feed';
 import { EXCHANGE_CATEGORIES, SORT_CHOICES, TYPE_CHIPS, type Listing } from '../../lib/exchange';

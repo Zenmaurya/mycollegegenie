@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { searchPath } from '../../lib/search';
-import { Bell, Inbox, Moon, Plus, Search, Sun } from 'lucide-react';
+import { Bell, Inbox, Moon, Plus, Search, Sun } from '../icons';
 
 const ThemeToggle: React.FC = () => {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));

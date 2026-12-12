@@ -1,6 +1,6 @@
 ﻿import type { SupabaseAuthUser } from '../types';
 import React, { useState, useEffect, useRef } from 'react';
-import { User as UserIcon, X, Loader2, GraduationCap, MapPin, Calendar, FileText, BadgeCheck } from 'lucide-react';
+import { User as UserIcon, X, Loader2, GraduationCap, MapPin, Calendar, FileText, BadgeCheck } from './icons';
 import { motion, AnimatePresence } from 'motion/react';
 import { getUserProfile } from '../services/userService';
 import { User, Resource } from '../types';

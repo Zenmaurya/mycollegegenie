@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Repeat2, Share2, Sparkles, Wind } from 'lucide-react';
+import { MessageCircle, Repeat2, Share2, ArrowFatUp, Wind } from '../icons';
 
 // One compact pill per action, same height and spacing everywhere (feed cards and the post page).
 const pill = 'inline-flex h-8 items-center gap-1.5 rounded-full bg-line/60 px-3 text-[12px] font-semibold tabular-nums text-ink transition-colors hover:bg-line focus-visible:outline-2 focus-visible:outline-brand';
@@ -24,7 +24,7 @@ export function PostActions({ sparks, sparked, poofed, commentCount, onSpark, on
       <div role="group" aria-label="React" className="inline-flex h-8 items-center rounded-full bg-line/60 text-[12px] font-semibold tabular-nums text-ink">
         <button type="button" onClick={onSpark} aria-pressed={sparked} aria-label={`Spark, ${sparks} ${sparks === 1 ? 'spark' : 'sparks'}`} title="Spark: useful"
           className={`inline-flex h-8 items-center gap-1.5 rounded-full pl-3 pr-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-brand ${sparked ? 'bg-brand-soft text-brand' : 'hover:bg-line'}`}>
-          <Sparkles key={sparked ? 'on' : 'off'} className={`${icon} ${sparked ? 'mcg-pop fill-current' : ''}`} aria-hidden />
+          <ArrowFatUp className={`${icon} ${sparked ? 'fill-current' : ''}`} aria-hidden />
           {sparks}<span className="hidden min-[400px]:inline">Spark</span>
         </button>
         <span className="h-4 w-px bg-ink-muted/30" aria-hidden />

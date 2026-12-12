@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, MapPin } from 'lucide-react';
+import { CalendarDays, MapPin } from '../icons';
 import { eventLink, outsidersAllowed } from '../../lib/feed';
 import type { NewsItem } from '../../types';
 

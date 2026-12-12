@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, Share2 } from 'lucide-react';
+import { Heart, Share2 } from '../components/icons';
 import { Button } from '../components/ui/button';
 import { IconButton } from '../components/ui/IconButton';
 import { Chip } from '../components/ui/Chip';

@@ -2,7 +2,7 @@ import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
-import { AlertCircle, ArrowLeft, BadgeCheck, Briefcase, GraduationCap, Handshake, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { AlertCircle, ArrowLeft, BadgeCheck, Briefcase, GraduationCap, Handshake, ShieldCheck, type LucideIcon } from '../../components/icons';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useAuth } from '../../context/AuthContext';

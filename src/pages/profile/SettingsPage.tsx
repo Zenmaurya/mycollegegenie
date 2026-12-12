@@ -7,7 +7,7 @@ import {
   User, Mail, Save, Loader2, LogOut, 
   ShieldCheck, Check, Package, HelpCircle, 
   ChevronRight, ExternalLink, Folder, Ban, Camera, ImagePlus, Smile, Trash2
-} from 'lucide-react';
+} from '../../components/icons';
 import { supabase, logout } from '../../supabase';
 import { getUserProfile, updateUserProfile, uploadAvatar } from '../../services/userService';
 import { isSupportedImageType } from '../../lib/compressImage';
@@ -28,7 +28,7 @@ import { VerifiedBadge } from '../../components/VerifiedBadge';
 const AVATAR_CATEGORIES = [
   { label: '🐾 Animals',  ids: ['owl','fox','panda','lion','penguin','koala','tiger','bear','cat','dog','frog','bunny'] },
   { label: '🎓 Academic', ids: ['student','bookworm','nerd','artist','coder','scientist','musician','chef'] },
-  { label: '✨ Fantasy',  ids: ['astronaut','robot','wizard','ninja','alien','genie'] },
+  { label: 'Fantasy',  ids: ['astronaut','robot','wizard','ninja','alien','genie'] },
   { label: '🦸 Fun',      ids: ['superhero','detective','pirate','viking'] },
 ];
 

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Clock, ExternalLink, MapPin, Users, Wallet, Zap } from 'lucide-react';
+import { BadgeCheck, Clock, ExternalLink, MapPin, Users, Wallet, Zap } from '../icons';
 import { timeAgo } from '../../lib/feed';
 import { expiryLabel, KIND_LABEL, MODE_LABEL, slotsLeft, type Job } from '../../lib/jobs';
 import { Badge } from '../ui/Badge';

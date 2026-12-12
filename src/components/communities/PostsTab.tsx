@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, Pin } from 'lucide-react';
+import { Lock, Pin } from '../icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import { useResources } from '../../context/ResourceContext';

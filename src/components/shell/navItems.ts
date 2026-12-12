@@ -1,9 +1,9 @@
-import { BedDouble, UserPlus, Calendar, Compass, Bookmark, Briefcase, Home, Users, LibraryBig, Newspaper, ShoppingBag, Trophy, Youtube, type LucideIcon } from 'lucide-react';
+import { House, Compass, UserPlus, LibraryBig, Youtube, BedDouble, ShoppingBag, Briefcase, Users, Calendar, Newspaper, Trophy, Bookmark, type LucideIcon } from '../icons';
 
 export type NavItem = { to: string; label: string; icon: LucideIcon; soon?: boolean };
 
 export const MODULES: NavItem[] = [
-  { to: '/', label: 'Home', icon: Home },
+  { to: '/', label: 'Home', icon: House },
   { to: '/explore', label: 'Explore', icon: Compass },
   { to: '/people', label: 'Find people', icon: UserPlus },
   { to: '/notes', label: 'Notes & PYQs', icon: LibraryBig },

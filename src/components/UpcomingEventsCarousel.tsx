@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar, MapPin, X, ExternalLink, Send,
   CheckCircle2, Info, ArrowRight, ChevronLeft, ChevronRight
-} from 'lucide-react';
+} from './icons';
 import { Link } from 'react-router-dom';
 import { NewsItem } from '../types';
 import { ImageSlider } from './ImageSlider';

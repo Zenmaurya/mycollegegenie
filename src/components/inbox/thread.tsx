@@ -1,7 +1,7 @@
 // The parts a 1:1 conversation and a group thread share: full-height layout, header, message list, composer.
 import React, { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock3, SendHorizontal, SmilePlus, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock3, SendHorizontal, SmilePlus, X } from '../icons';
 import { clusterPos, groupByDay, isEmojiOnly, linkParts, MAX_MESSAGE, type ChatMessage } from '../../lib/inbox';
 import { DELETED_TEXT, insertMention, mentionParts, mentionQuery, REMOVED_TEXT } from '../../lib/messages';
 import { Avatar } from '../ui/Avatar';

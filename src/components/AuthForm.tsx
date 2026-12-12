@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Eye, EyeOff, Loader2, User, GraduationCap, BookOpen,
   Mail, Lock, Building, ChevronRight, ChevronLeft, Check, Calendar,
-} from 'lucide-react';
+} from './icons';
 import { toast } from 'sonner';
 import { supabase, signInWithGoogle, signInWithGithub, signInWithEmail, signUpWithEmail } from '../supabase';
 import { OTPVerificationPage } from '../pages/OTPVerificationPage';

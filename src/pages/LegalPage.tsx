@@ -1,7 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight } from '../components/icons';
 
 const SITE = 'https://mycollegegenie.in';
 const UPDATED = '6 December 2026';

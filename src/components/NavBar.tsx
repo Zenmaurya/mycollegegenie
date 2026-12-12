@@ -14,7 +14,7 @@ import {
   Home, Youtube, Newspaper, Calendar, ChevronDown, X, Menu,
   User, LogOut, Loader2, LibraryBig, BedDouble, ShoppingBag,
   MessagesSquare, Rss, LayoutDashboard, ArrowUp, Briefcase,
-} from 'lucide-react';
+} from './icons';
 import { useAuth } from '../context/AuthContext';
 import { ScrollProgressBar } from './PageTransition';
 import { isImeKeyEvent } from '../lib/security';

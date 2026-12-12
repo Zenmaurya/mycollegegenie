@@ -4,7 +4,7 @@
  * Dismissible full-width announcement bar driven by site settings.
  * Previously inlined in App.tsx lines 891-910.
  */
-import { X } from 'lucide-react';
+import { X } from './icons';
 
 interface AnnouncementBannerProps {
   siteSettings: Record<string, string>;

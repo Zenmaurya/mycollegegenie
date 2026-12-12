@@ -1,6 +1,6 @@
 import { memo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Heart, Package } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Package } from '../icons';
 import { agoText, badgeLabel, CONDITION_LABEL, formatPrice, priceLabel, type Listing } from '../../lib/exchange';
 import { timeAgo } from '../../lib/feed';
 import { toggleSavedItem, useSavedItems } from '../../lib/savedStays';
@@ -45,7 +45,7 @@ export const ItemCard = memo(function ItemCard({ item, noSave = false }: { item:
         {!noSave && !sample && (
           <button type="button" onClick={() => toggleSavedItem(item.id)} aria-pressed={saved} aria-label={saved ? `Remove ${item.title} from saved` : `Save ${item.title}`}
             className="absolute right-1 top-1 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-90 focus-visible:outline-2 focus-visible:outline-brand motion-reduce:transform-none">
-            <Heart className="h-6 w-6 drop-shadow" strokeWidth={2} style={{ color: '#fff', fill: saved ? 'var(--color-brand)' : 'rgba(0,0,0,0.45)' }} aria-hidden />
+            <Heart className="h-6 w-6 drop-shadow" weight={saved ? 'fill' : 'bold'} style={{ color: saved ? 'var(--color-brand)' : '#fff' }} aria-hidden />
           </button>
         )}
         {photos.length > 1 && <>

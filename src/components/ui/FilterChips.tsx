@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { X } from '../icons';
 
 export interface ActiveFilter { key: string; label: string }
 
