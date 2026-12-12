@@ -28,7 +28,7 @@ import { VerifiedBadge } from '../../components/VerifiedBadge';
 const AVATAR_CATEGORIES = [
   { label: '🐾 Animals',  ids: ['owl','fox','panda','lion','penguin','koala','tiger','bear','cat','dog','frog','bunny'] },
   { label: '🎓 Academic', ids: ['student','bookworm','nerd','artist','coder','scientist','musician','chef'] },
-  { label: '✨ Fantasy',  ids: ['astronaut','robot','wizard','ninja','alien','genie'] },
+  { label: 'Fantasy',  ids: ['astronaut','robot','wizard','ninja','alien','genie'] },
   { label: '🦸 Fun',      ids: ['superhero','detective','pirate','viking'] },
 ];
 

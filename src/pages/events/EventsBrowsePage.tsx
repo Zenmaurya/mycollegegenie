@@ -4,7 +4,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Helmet } from 'react-helmet-async';
 import {
   ArrowRight, Brain, Briefcase, Bus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Code2, Dumbbell, Frame, Guitar, HandHeart, Heart, Laugh,
-  MapPin, Mic, Music, PartyPopper, Plus, Search, Sparkles, Store, Trophy, Tv, Wrench, type LucideIcon,
+  MapPin, Mic, Music, PartyPopper, Plus, Search, LayoutGrid, Store, Trophy, Tv, Wrench, type LucideIcon,
 } from '../../components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
@@ -65,7 +65,7 @@ const CATEGORIES: { t: EventType; l: string; icon: LucideIcon; tint: string }[] 
   { t: 'Screening', l: 'Film screenings', icon: Clapperboard, tint: 'from-[#EDEDF0] to-[#CFCFD8]' },
   { t: 'Volunteering', l: 'Volunteering', icon: HandHeart, tint: 'from-[#E6F7EE] to-[#C2EBD3]' },
   { t: 'Recruitment', l: 'Hiring & placements', icon: Briefcase, tint: 'from-[#EEF1F4] to-[#D4DAE1]' },
-  { t: 'Other', l: 'Everything else', icon: Sparkles, tint: 'from-[#F5F0E8] to-[#E6DAC6]' },
+  { t: 'Other', l: 'Everything else', icon: LayoutGrid, tint: 'from-[#F5F0E8] to-[#E6DAC6]' },
 ];
 const SHOWN_CATEGORIES = 11;
 const linkBtn = 'inline-flex min-h-11 items-center gap-1.5 rounded-sm bg-brand px-4 text-[15px] font-semibold text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-brand';

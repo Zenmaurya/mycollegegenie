@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, ClipboardList, Newspaper, Sparkles, TrendingUp } from '../icons';
+import { Calendar, ClipboardList, Newspaper, ArrowFatUp, TrendingUp } from '../icons';
 import type { NewsItem } from '../../types';
 import { FOOTER_LINKS } from './navItems';
 import { getFeedPage } from '../../services/feedService';
@@ -48,7 +48,7 @@ export function RightRail({ news }: { news: NewsItem[] }) {
                 <Link to={`/post/${p.id}`} className="group block">
                   <p className="text-[12px] text-ink-muted">{p.authorName || 'Student'}{p.course ? ` · ${p.course}` : ''}</p>
                   <p className="line-clamp-2 text-[15px] font-semibold text-ink group-hover:underline">{p.title}</p>
-                  <p className="mt-0.5 flex items-center gap-1 text-[12px] text-ink-muted"><Sparkles className="h-3 w-3" aria-hidden />{p.upvotes.length} · {p.commentCount} comments</p>
+                  <p className="mt-0.5 flex items-center gap-1 text-[12px] text-ink-muted"><ArrowFatUp className="h-3 w-3" aria-hidden />{p.upvotes.length} · {p.commentCount} comments</p>
                 </Link>
               </li>
             ))}

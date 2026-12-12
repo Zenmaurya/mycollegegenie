@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import {
   AirVent, ArrowLeft, BatteryCharging, BedDouble, CalendarDays, Cctv, Check, Flag, Heart, MessageCircle, Pencil, Phone,
-  Share, ShieldCheck, ShowerHead, Sparkles, Star, Users, Utensils, Wallet, WashingMachine, Wifi, type LucideIcon,
+  Share, ShieldCheck, ShowerHead, CheckCircle2, Star, Users, Utensils, Wallet, WashingMachine, Wifi, type LucideIcon,
 } from '../../components/icons';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
@@ -160,7 +160,7 @@ export function StayDetailPage() {
             </div>
             {label && label !== 'Above average' && (
               <div className="flex items-center gap-4 rounded-card border border-line p-5">
-                <Sparkles className="h-7 w-7 shrink-0 text-brand" aria-hidden />
+                <CheckCircle2 className="h-7 w-7 shrink-0 text-brand" aria-hidden />
                 <div>
                   <p className="text-[17px] font-semibold text-ink">{label}</p>
                   <p className="text-[14px] text-ink-muted">Rent here is {stay.badge === 'great' ? 'below' : 'in line with'} what students nearby say they pay.</p>
